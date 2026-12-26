@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+dist
+coverage
+data
+var
+e2e
+docs
+.lighthouseci
+**/*.test.ts
+**/*.test.tsx
+server/testing
+web/src/test

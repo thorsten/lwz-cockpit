@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>LWZ Cockpit</title>
+    <meta name="description" content="Übersicht, Verlauf und Steuerung der Stiebel Eltron LWZ 304 Trend im Heimnetz." />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <script>
+      // Gewähltes Farbschema vor dem ersten Zeichnen setzen, sonst blitzt das andere kurz auf
+      try {
+        const theme = localStorage.getItem('lwz-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

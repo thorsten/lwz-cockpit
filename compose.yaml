@@ -1,0 +1,21 @@
+# Lokal: Image aus dem Arbeitsverzeichnis bauen und starten (make up). Fürs NAS siehe compose.nas.yaml.
+services:
+  lwz-cockpit:
+    build: .
+    container_name: lwz-cockpit
+    restart: unless-stopped
+    ports:
+      # Links der Port auf dem Rechner; 8080 belegen schon andere Projekte
+      - '8180:8080'
+    environment:
+      ISG_URL: 'http://192.168.2.147' # Adresse des ISG im Heimnetz
+      POLL_SECONDS: '60' # Abfrageintervall (mindestens 20)
+      RAW_DAYS: '30' # danach werden Messwerte auf 15-Minuten-Mittel verdichtet
+      READ_ONLY: 'false' # "true" = nur anzeigen, nichts schreiben
+      # ALLOWED_HOSTS: 'heizung.example.org' # weitere Namen, unter denen die App antworten darf
+      TZ: 'Europe/Berlin'
+    volumes:
+      - lwz-data:/data
+
+volumes:
+  lwz-data:

@@ -1,0 +1,66 @@
+{
+  "name": "lwz-cockpit",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Eigene Web-App für Stiebel Eltron LWZ 304 Trend mit ISG plus",
+  "license": "MIT",
+  "author": "Thorsten Rinne",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thorsten/lwz-cockpit.git"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "npm run dev:server & npm run dev:web",
+    "dev:server": "node --disable-warning=ExperimentalWarning --watch server/main.ts",
+    "dev:web": "vite",
+    "mock": "node --disable-warning=ExperimentalWarning server/testing/run-mock.ts",
+    "build": "vite build",
+    "start": "node --disable-warning=ExperimentalWarning server/main.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p web/tsconfig.json",
+    "lint": "oxlint .",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "npm run test:server && npm run test:web",
+    "test:server": "vitest run --config vitest.server.config.ts",
+    "test:web": "vitest run",
+    "coverage": "npm run coverage:server && npm run coverage:web",
+    "coverage:server": "vitest run --config vitest.server.config.ts --coverage",
+    "coverage:web": "vitest run --coverage",
+    "build:e2e": "vite build --outDir ../e2e/.build --emptyOutDir",
+    "e2e": "npm run build:e2e && playwright test",
+    "lighthouse": "npm run build:e2e && lhci autorun"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-semi-condensed": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@lhci/cli": "^0.18.0",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

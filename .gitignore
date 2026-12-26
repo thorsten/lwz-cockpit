@@ -1,0 +1,19 @@
+node_modules/
+/dist/
+/coverage/
+/data/
+/var/
+
+# Playwright und Lighthouse
+/e2e/.build/
+/e2e/.results/
+/.lighthouseci/
+/playwright-report/
+
+# lokal
+/compose.override.yaml
+.DS_Store
+/.idea/
+
+# Worktrees der Agenten
+/.claude/worktrees/
