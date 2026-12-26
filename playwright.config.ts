@@ -1,0 +1,37 @@
+import { defineConfig, devices } from '@playwright/test';
+
+// Port, Build und Ergebnisse lassen sich umlenken (E2E_PORT, E2E_BUILD, E2E_RESULTS)
+const port = Number(process.env.E2E_PORT ?? 4173);
+// Docker (Alpine) und Sandbox: Chromium des Systems statt des von Playwright geladenen
+const executablePath = process.env.CHROME_PATH;
+const launchOptions = { args: ['--disable-dev-shm-usage'], ...(executablePath ? { executablePath } : {}) };
+
+/**
+ * E2E-Tests gegen den Vite-Build und den echten Dienst vor einem nachgebauten ISG (e2e/server.ts). Aufruf: npm run e2e
+ */
+export default defineConfig({
+  testDir: './e2e',
+  outputDir: process.env.E2E_RESULTS ?? './e2e/.results',
+  // Alle Tests teilen sich einen Dienst und ein nachgebautes ISG, deshalb nacheinander
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    locale: 'de-DE',
+    timezoneId: 'Europe/Berlin',
+    trace: 'retain-on-failure',
+  },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions } },
+    { name: 'mobile', use: { ...devices['Pixel 7'], launchOptions } },
+  ],
+  webServer: {
+    command: 'node --disable-warning=ExperimentalWarning e2e/server.ts',
+    url: `http://127.0.0.1:${port}/api/state`,
+    reuseExistingServer: !process.env.CI,
+    env: { E2E_PORT: String(port), ...(process.env.E2E_BUILD ? { E2E_BUILD: process.env.E2E_BUILD } : {}) },
+  },
+});

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Schnelle Checks vor jedem Commit: oxlint, oxfmt und tsc (make precommit).
+# Das volle make check (Coverage, Build, Playwright, Lighthouse) läuft im pre-push-Hook.
+# Notfall: git commit --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+if ! make --no-print-directory precommit; then
+  echo
+  echo "✖ pre-commit: Checks fehlgeschlagen. Formatieren mit: make fix"
+  exit 1
+fi
