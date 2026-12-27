@@ -25,7 +25,7 @@ jobs:
     # Nach der CI nur, wenn sie grün war und von einem Push auf main kam (nicht von einem Pull Request)
     if: github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # Genau den Stand bauen, den die CI geprüft hat
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
