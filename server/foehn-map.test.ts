@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KEYS } from '../shared/keys.ts';
-import type { FoehnReading, FoehnValue } from './foehn.ts';
-import { toErrors, toReading } from './foehn-map.ts';
+import { FoehnError, type FoehnReading, type FoehnRegister, type FoehnValue } from './foehn.ts';
+import { toErrors, toProgram, toReading, toSettings } from './foehn-map.ts';
 import { toValues } from './values.ts';
 
 const r = (key: string, value: FoehnValue, unit?: string): FoehnReading => ({
@@ -178,5 +178,96 @@ describe('toErrors', () => {
     expect(toErrors([])).toEqual([]);
     expect(toErrors([r('sLast10errors.number_of_faults', 'x')])).toEqual([]);
     expect(toErrors([r('sLast10errors.number_of_faults', 3)])).toEqual([]);
+  });
+});
+
+describe('toSettings', () => {
+  const registers: FoehnRegister[] = [
+    { name: 'p01RoomTempDayHC1', layout: '5temp', min: '12', max: '30', unit: '°C' },
+    { name: 'p02RoomTempNightHC1', layout: '5temp', min: '12', max: '30', unit: '°C' },
+    { name: 'p07FanStageDay', layout: '1clean', min: '0', max: '3' },
+    { name: 'p08FanStageNight', layout: '1clean', min: '', max: '3' },
+    { name: 'p09FanStageStandby', layout: '7prog', min: '0', max: '3' },
+    { name: 'p99FanStageParty', min: '0', max: '3' },
+  ];
+
+  it('shows the setpoints with the limits Föhn names', () => {
+    expect(toSettings('heizen', [r('p01RoomTempDayHC1', 20.5, '°C'), r('p02RoomTempNightHC1', 18, '°C')], registers)).toEqual([
+      { id: 'p01RoomTempDayHC1', label: 'RAUMTEMP. TAG', value: 20.5, min: 12, max: 30, step: 0.1, unit: '°C' },
+      { id: 'p02RoomTempNightHC1', label: 'RAUMTEMP. NACHT', value: 18, min: 12, max: 30, step: 0.1, unit: '°C' },
+    ]);
+  });
+
+  it('leaves out what Föhn does not describe well enough and never invents limits', () => {
+    // p08: min leer, p09: unbekanntes Layout, p99: kein Layout, p03: kein Register
+    expect(toSettings('lueften', [r('p07FanStageDay', 2), r('p08FanStageNight', 1)], registers)).toEqual([
+      { id: 'p07FanStageDay', label: 'STUFE TAG', value: 2, min: 0, max: 3, step: 1, unit: '' },
+    ]);
+    expect(toSettings('warmwasser', [r('p04DHWsetDayTemp', 45, '°C')], registers)).toEqual([]);
+  });
+
+  it('shows a setpoint Föhn has not read yet without a value', () => {
+    expect(toSettings('lueften', [r('p07FanStageDay', 'n.a.')], registers)[0]?.value).toBeNull();
+    expect(toSettings('lueften', [], registers)[0]?.value).toBeNull();
+  });
+});
+
+// SELBST GEBAUT: eine Woche Schaltpaare; montags die übergebenen Fenster, sonst 06:00 bis 22:00
+const week = (prefix: string, monday: [string, string][]): FoehnReading[] =>
+  ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'So'].flatMap((code, d) =>
+    [0, 1, 2].flatMap((slot) => {
+      const [start, end] = (d === 0 ? monday[slot] : undefined) ?? (slot === 0 && d > 0 ? ['06:00', '22:00'] : ['n.a.', 'n.a.']);
+      return [r(`${prefix}_${code}_${slot}.start`, start), r(`${prefix}_${code}_${slot}.end`, end)];
+    }),
+  );
+
+describe('toProgram', () => {
+  it('reads seven days with up to three windows in quarter hours', () => {
+    const program = toProgram(
+      'heizen',
+      week('programHC1', [
+        ['17:30', '24:00'],
+        ['n.a.', 'n.a.'],
+        ['00:00', '06:15'],
+      ]),
+    );
+    expect(program.label).toBe('Heizprogramm');
+    expect(program.days.map((d) => d.day)).toEqual(['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']);
+    expect(program.days[0]).toEqual({
+      day: 'Montag',
+      ids: ['programHC1_Mo_0', 'programHC1_Mo_1', 'programHC1_Mo_2'],
+      ranges: [
+        [0, 25],
+        [70, 96],
+      ],
+    });
+    expect(program.days[1]).toEqual({ day: 'Dienstag', ids: ['programHC1_Tu_0', 'programHC1_Tu_1', 'programHC1_Tu_2'], ranges: [[24, 88]] });
+    expect(toProgram('warmwasser', week('programDHW', [])).days[0]?.ranges).toEqual([]);
+    expect(toProgram('lueften', week('programFan', [])).label).toBe('Lüfterprogramm');
+  });
+
+  it.each<[string, [string, string], string]>([
+    ['a window off the quarter-hour grid', ['06:10', '22:00'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (06:10 bis 22:00).'],
+    ['a window across midnight', ['22:00', '06:00'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (22:00 bis 06:00).'],
+    ['an empty window', ['08:00', '08:00'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (08:00 bis 08:00).'],
+    ['half a window', ['06:00', 'n.a.'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (06:00 bis n.a.).'],
+    ['a time that is none', ['25:00', '26:00'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (25:00 bis 26:00).'],
+    ['minutes that are none', ['06:75', '22:00'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (06:75 bis 22:00).'],
+  ])('refuses %s instead of showing something else', (_what, monday, message) => {
+    const err = (() => {
+      try {
+        return toProgram('heizen', week('programHC1', [monday]));
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(err).toBeInstanceOf(FoehnError);
+    expect((err as Error).message).toBe(message);
+  });
+
+  it('says so when Föhn has not read the programs yet', () => {
+    expect(() => toProgram('heizen', [])).toThrow('Heizprogramm: programHC1_Mo_0 fehlt in den Werten von Föhn (noch nicht gelesen?).');
+    const partial = week('programHC1', []).filter((x) => x.key !== 'programHC1_We_1.end');
+    expect(() => toProgram('heizen', partial)).toThrow('Heizprogramm: programHC1_We_1 fehlt in den Werten von Föhn (noch nicht gelesen?).');
   });
 });
