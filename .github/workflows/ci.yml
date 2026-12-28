@@ -66,7 +66,7 @@ jobs:
       - run: make install
       - run: npx playwright install --with-deps chromium
       - run: make e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-results
@@ -85,7 +85,7 @@ jobs:
       - run: make install
       - run: npx playwright install --with-deps chromium
       - run: make lighthouse LH_RUNS=3
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: lighthouse-report
