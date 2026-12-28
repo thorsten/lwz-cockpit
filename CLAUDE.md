@@ -11,7 +11,10 @@ Entscheidungen, Abweichungen und offene Punkte für den Betreiber stehen mit Beg
 
 - Dienst: Node 26, TypeScript (strict), ohne Laufzeit-Abhängigkeiten. Node führt die `.ts`-Dateien direkt aus
   (kein Build), deshalb nur löschbare Typ-Syntax (`erasableSyntaxOnly`: keine Enums, keine Parameter-Properties).
-  `server/isg.ts` liest und schreibt das ISG, `server/db.ts` hält den Verlauf in SQLite (`node:sqlite`),
+  `server/source.ts` ist die Schnittstelle zur Anlage, hinter der entweder das ISG oder Föhn liegt (`SOURCE`).
+  `server/isg.ts` liest und schreibt das ISG, `server/foehn.ts` liest die REST-API von Föhn, `server/foehn-map.ts`
+  bildet dessen Register auf die Schlüssel des ISG ab, `server/foehn-source.ts` fügt beides zur Quelle zusammen.
+  `server/db.ts` hält den Verlauf in SQLite (`node:sqlite`),
   `server/values.ts` macht aus den gelesenen Zeilen Messwerte und Zustände, `server/http.ts` ist das HTTP-Handwerkszeug
   (Antworten, gzip, gebaute Oberfläche ausliefern), `server/app.ts` ist die Abfrage und die JSON-API unter `/api`,
   `server/main.ts` startet.
@@ -19,7 +22,7 @@ Entscheidungen, Abweichungen und offene Punkte für den Betreiber stehen mit Beg
 - `shared/types.ts` ist der API-Vertrag, `shared/keys.ts` nennt die Schlüssel der Messwerte, die gezielt angesprochen
   werden. Dienst und Oberfläche importieren beide; Schlüssel stehen nirgends sonst als Zeichenkette im Code (Tests ausgenommen).
 - Lokal: `make help` zeigt alle Befehle. `make dev` (Dienst :8080, Vite :5173), `make mock` (nachgebautes ISG :8099),
-  `make up` (Container wie auf dem NAS).
+  `make mock-foehn` (nachgebautes Föhn :8580), `make up` (Container wie auf dem NAS).
 - Betrieb: Docker-Image aus GitHub Actions in der GitHub Container Registry, auf dem NAS per `compose.nas.yaml`.
 
 ## Regeln
@@ -47,9 +50,13 @@ Entscheidungen, Abweichungen und offene Punkte für den Betreiber stehen mit Beg
   Nutzers mit Rückfrage. Die Schranke sitzt in `Isg.save()` (`saveable`, `readOnly`): Kein Aufrufer kommt an ihr vorbei,
   und sie wird nicht gelockert, um etwas „kurz“ zu schreiben. Tests und Agenten schreiben
   nie auf das echte ISG, auch nicht „nur zum Ausprobieren“: Dafür gibt es `make mock`.
-- Externe HTTP-Calls (das ISG) in Tests immer mocken, über `server/testing/mock-isg.ts`. Fixtures stammen aus echten,
-  gekürzten Antworten; selbst gebaute Beispiele sind als solche gekennzeichnet (derzeit alle, siehe `docs/DECISIONS.md`).
-- Ändert sich, was die Parser lesen, gehören Parser, `mock-isg.ts` und die Tests in denselben Commit.
+- **Über Föhn wird nicht geschrieben.** `foehnSource` hat keinen `writer`, und der Client `Foehn` bekommt keine
+  Methode für `PUT /registers`, `POST /refresh` oder `GET /raw`. Tests und Agenten sprechen nur mit
+  `server/testing/mock-foehn.ts` (`make mock-foehn`), nie mit einem Föhn an einer echten Anlage.
+- Externe HTTP-Calls (das ISG, Föhn) in Tests immer mocken, über `server/testing/mock-isg.ts` bzw.
+  `server/testing/mock-foehn.ts`. Fixtures stammen aus echten, gekürzten Antworten; selbst gebaute Beispiele sind als solche gekennzeichnet (derzeit alle, siehe `docs/DECISIONS.md`).
+- Ändert sich, was die Parser lesen, gehören Parser, `mock-isg.ts` und die Tests in denselben Commit. Dasselbe gilt für
+  `foehn-map.ts` und `mock-foehn.ts`.
 - Keine Daten erfinden. Fehlt ein Wert, zeigt die Oberfläche „–“. Berechnete Werte heißen auch auf der Seite so
   (z. B. „Heizleistung (thermisch, berechnet)“).
 - Das ISG verträgt keine parallelen Anfragen und braucht rund 2 s je Seite: Alle Zugriffe laufen über die Warteschlange
