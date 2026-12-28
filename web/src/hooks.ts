@@ -5,8 +5,8 @@ import { api, errorText } from './api.ts';
 const RETRY_MS = 20_000;
 
 /**
- * Wann der Stand wieder geholt wird: kurz nachdem der Dienst das ISG das nächste Mal gelesen haben sollte.
- * Öfter zu fragen bringt nichts Neues. Ohne frische Daten (Dienst oder ISG weg) alle 20 s.
+ * Wann der Stand wieder geholt wird: kurz nachdem der Dienst die Quelle das nächste Mal gelesen haben sollte.
+ * Öfter zu fragen bringt nichts Neues. Ohne frische Daten (Dienst oder Quelle weg) alle 20 s.
  */
 export function nextRefreshMs(state: StateResponse | null): number {
   if (!state?.ok || state.age === null) return RETRY_MS;
@@ -59,7 +59,7 @@ export interface Loaded<T> {
   data: T | null;
   error: string | null;
   loading: boolean;
-  /** fresh: am Zwischenspeicher des Dienstes vorbei direkt vom ISG lesen */
+  /** fresh: am Zwischenspeicher des Dienstes vorbei direkt von der Quelle lesen */
   reload: (fresh?: boolean) => Promise<void>;
   setData: (data: T) => void;
 }

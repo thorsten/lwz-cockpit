@@ -1,4 +1,5 @@
-import type { Setting } from '../../shared/types.ts';
+import type { Setting, SourceId } from '../../shared/types.ts';
+import { SOURCE_FROM } from '../../shared/types.ts';
 
 /** Zahl in deutscher Schreibweise, "–" wenn kein Wert da ist. */
 export function nf(n: number | null | undefined, digits = 1): string {
@@ -35,9 +36,21 @@ export const quarterToTime = (q: number): string => `${String(Math.floor(q / 4))
 /** Uhrzeit eines Zeitpunkts in ms: "14:54" */
 export const clockTime = (ms: number): string => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
+/** Satzanfang für "… gelesen um 14:54 Uhr": "Vom ISG", "Von Föhn" */
+export function readFrom(source: SourceId): string {
+  const from = SOURCE_FROM[source];
+  return from.charAt(0).toUpperCase() + from.slice(1);
+}
+
+/** Warum sich nichts ändern lässt; leer, wenn geschrieben werden darf. */
+export function readOnlyNote({ source, readOnly }: { source: SourceId; readOnly: boolean }): string {
+  if (source === 'foehn') return 'Mit Föhn läuft die App nur lesend.';
+  return readOnly ? 'Die App läuft im Nur-Lese-Modus.' : '';
+}
+
 /** Alter der Daten in Worten. */
 export function ageText(age: number | null): string {
-  if (age === null) return 'warte auf ISG …';
+  if (age === null) return 'warte auf Daten …';
   if (age < 90) return 'aktuell';
   return age < 3600 ? `Stand vor ${Math.round(age / 60)} min` : `Stand vor ${Math.round(age / 3600)} h`;
 }

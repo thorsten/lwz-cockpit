@@ -3,7 +3,7 @@ import type { Program, ProgramName, ProgramsResponse, ProgramWrite, Range } from
 import { api, errorText } from '../api.ts';
 import { useToast } from '../components/Toast.tsx';
 import { Loading, Notice, Panel, PrimaryButton, QuietButton, Segmented, TextButton } from '../components/ui.tsx';
-import { clockTime, quarterToTime } from '../format.ts';
+import { clockTime, quarterToTime, readFrom, readOnlyNote } from '../format.ts';
 import { useLoad } from '../hooks.ts';
 
 const COLORS: Record<ProgramName, string> = { heizen: 'var(--flow)', warmwasser: 'var(--return)', lueften: 'var(--air)' };
@@ -47,7 +47,7 @@ export function Programs() {
   const toast = useToast();
 
   if (error && !data) return <Notice>{error}</Notice>;
-  if (!data) return <Loading>Liest Zeitprogramme vom ISG …</Loading>;
+  if (!data) return <Loading>Liest Zeitprogramme …</Loading>;
 
   const program = data.programs[name];
   const week: Week = edited ?? program.days.map((d) => d.ranges);
@@ -172,7 +172,8 @@ export function Programs() {
         </PrimaryButton>
       </div>
       <p className="mt-4 max-w-[70ch] text-sm text-muted">
-        {HINTS[name]} Pro Tag sind bis zu drei Zeitfenster im 15-Minuten-Raster möglich. Vom ISG gelesen um {clockTime(data.readAt)} Uhr.{' '}
+        {HINTS[name]} Pro Tag sind bis zu drei Zeitfenster im 15-Minuten-Raster möglich. {readOnlyNote(data)} {readFrom(data.source)} gelesen um{' '}
+        {clockTime(data.readAt)} Uhr.{' '}
         <TextButton disabled={loading} onClick={() => void reload(true).then(() => setEdited(null))}>
           {loading ? 'Liest …' : 'Neu lesen'}
         </TextButton>

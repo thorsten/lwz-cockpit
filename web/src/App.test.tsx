@@ -68,7 +68,7 @@ it('explains unknown pages and warns about problems', async () => {
   render(<App />);
   expect(screen.getByText(/Diese Seite gibt es nicht/)).toBeInTheDocument();
   expect(await screen.findByRole('alert')).toHaveTextContent('ISG nicht erreichbar: fetch failed (EHOSTUNREACH)');
-  expect(screen.getByText('warte auf ISG …')).toBeInTheDocument();
+  expect(screen.getByText('warte auf Daten …')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('link', { name: 'Zur Übersicht' }));
   expect(screen.getByText(/Warte auf die ersten Werte/)).toBeInTheDocument();
 });

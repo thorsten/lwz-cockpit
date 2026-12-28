@@ -24,7 +24,7 @@ function Figure({ label, value, unit, note }: { label: string; value: string; un
 }
 
 export function Overview({ state }: { state: StateResponse | null }) {
-  if (!state?.ts) return <Loading>Warte auf die ersten Werte vom ISG …</Loading>;
+  if (!state?.ts) return <Loading>Warte auf die ersten Werte …</Loading>;
   const v = (key: string): number => state.values[key]?.value ?? 0;
   const today = workFactor(v(KEYS.heatHeatingDay) + v(KEYS.heatWaterDay), v(KEYS.powerHeatingDay) + v(KEYS.powerWaterDay));
   const total = workFactor(v(KEYS.heatHeatingTotal) + v(KEYS.heatWaterTotal), v(KEYS.powerHeatingTotal) + v(KEYS.powerWaterTotal));

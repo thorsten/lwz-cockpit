@@ -21,7 +21,7 @@ const PAGES = [
   { path: '/werte', label: 'Werte' },
 ];
 
-/** Was oben als Warnung steht: Dienst weg, ISG weg, Störung der Anlage, Einträge in der Fehlerliste. */
+/** Was oben als Warnung steht: Dienst weg, Quelle weg, Störung der Anlage, Einträge in der Fehlerliste. */
 export function problems(state: StateResponse | null, offline: string | null): string[] {
   const list: string[] = [];
   if (offline) list.push(offline);

@@ -2,7 +2,7 @@ import type { Entry, StateResponse } from '../../../shared/types.ts';
 import { Loading, Panel } from '../components/ui.tsx';
 import { nf, sentence } from '../format.ts';
 
-const PAGE_TITLES: Record<string, string> = { anlage: 'Anlage', waermepumpe: 'Wärmepumpe', fachmann: 'Fachmann', berechnet: 'Berechnet' };
+const PAGE_TITLES: Record<string, string> = { anlage: 'Anlage', waermepumpe: 'Wärmepumpe', fachmann: 'Fachmann', berechnet: 'Berechnet', foehn: 'Föhn' };
 
 /** Wert so, wie ihn das ISG schreibt, nur mit Leerzeichen vor der Einheit: "17,89bar" -> "17,89 bar" */
 export function shown(e: Entry): string {
@@ -34,8 +34,10 @@ export function Values({ state }: { state: StateResponse | null }) {
   if (!state?.ts) return <Loading>Warte auf Werte …</Loading>;
   const groups = new Map<string, [string, string][]>();
   for (const e of Object.values(state.values)) {
-    const title = `${PAGE_TITLES[e.page] ?? e.page}: ${sentence(e.group)}`;
-    groups.set(title, [...(groups.get(title) ?? []), [sentence(e.label), shown(e)]]);
+    // Was Föhn liefert und die App nicht zuordnet, behält Register- und Feldnamen: Danach sucht man in dessen Doku
+    const own = e.page === 'foehn';
+    const title = `${PAGE_TITLES[e.page] ?? e.page}: ${own ? e.group : sentence(e.group)}`;
+    groups.set(title, [...(groups.get(title) ?? []), [own ? e.label : sentence(e.label), shown(e)]]);
   }
   return (
     <>
