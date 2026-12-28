@@ -1,107 +1,111 @@
 # LWZ Cockpit
 
-Eigene Web-App für die Stiebel Eltron LWZ 304 Trend mit ISG plus. Ein kleiner Dienst im Heimnetz liest die
-Servicewelt-Seiten des ISG, speichert den Verlauf und liefert die Oberfläche aus: die Anlage als Schema mit
-Live-Werten, Diagramme über bis zu 30 Tage, Sollwerte und Betriebsart, Zeitprogramme als Wochenplan.
+A web app of its own for the Stiebel Eltron LWZ 304 Trend with ISG plus. A small service in the home network reads the
+Servicewelt pages of the ISG, keeps the history and serves the interface: the plant as a schematic with live values,
+charts over up to 30 days, setpoints and operating mode, weekly programs as a week plan.
 
-Kein Angebot von Stiebel Eltron. Die App hat keine Anmeldung und gehört nur ins Heimnetz.
+Not affiliated with Stiebel Eltron. The app has no login and belongs in the home network only. The interface is in
+German.
 
-- Dienst: Node 26, TypeScript, ohne Laufzeit-Abhängigkeiten, Verlauf in SQLite (`server/`)
-- Oberfläche: React 19, TypeScript, Tailwind CSS 4, Vite (`web/`), hell und dunkel
-- API-Vertrag für beide Seiten: `shared/types.ts`
+- Service: Node 26, TypeScript, no runtime dependencies, history in SQLite (`server/`)
+- Interface: React 19, TypeScript, Tailwind CSS 4, Vite (`web/`), light and dark
+- API contract for both sides: `shared/types.ts`
 
-## Auf dem NAS starten
+## Running it on the NAS
 
-Das Image baut GitHub Actions und legt es unter `ghcr.io/thorsten/lwz-cockpit` ab. Auf dem UGREEN NAS in der
-Docker-App ein Projekt anlegen und den Inhalt von [`compose.nas.yaml`](compose.nas.yaml) einfügen, `ISG_URL` anpassen,
-starten. Die App läuft dann unter `http://<nas>:8180`.
+GitHub Actions builds the image and publishes it as `ghcr.io/thorsten/lwz-cockpit`. On the UGREEN NAS, create a project
+in the Docker app, paste the content of [`compose.nas.yaml`](compose.nas.yaml), adjust `ISG_URL` and start it. The app
+then runs at `http://<nas>:8180`.
 
-Ist das Repository privat, ist es auch das Image: Dann das Paket in den GitHub-Einstellungen auf öffentlich stellen
-oder das NAS einmal an `ghcr.io` anmelden (Token mit `read:packages`).
+If the repository is private, so is the image: either make the package public in the GitHub settings or log the NAS in
+to `ghcr.io` once (token with `read:packages`).
 
-| Variable           | Standard               | Bedeutung                                                |
-| ------------------ | ---------------------- | -------------------------------------------------------- |
-| `ISG_URL`          | `http://192.168.2.147` | Adresse des ISG                                          |
-| `SOURCE`           | `isg`                  | `foehn`: aus Föhn lesen statt vom ISG, dann nur lesend   |
-| `FOEHN_URL`        | leer                   | Adresse von Föhn, z. B. `http://raspi:8580`              |
-| `POLL_SECONDS`     | `60`                   | Abfrageintervall, mindestens 20                          |
-| `RAW_DAYS`         | `30`                   | danach werden Messwerte auf 15-Minuten-Mittel verdichtet |
-| `READ_ONLY`        | `false`                | `true`: nur anzeigen, nichts schreiben                   |
-| `ALLOWED_HOSTS`    | leer                   | weitere Namen, unter denen die App antwortet (mit Komma) |
-| `PORT`, `DATA_DIR` | `8080`, `/data`        | Port im Container, Ablage der Datenbank                  |
+| Variable           | Default                | Meaning                                                    |
+| ------------------ | ---------------------- | ---------------------------------------------------------- |
+| `ISG_URL`          | `http://192.168.2.147` | Address of the ISG                                         |
+| `SOURCE`           | `isg`                  | `foehn`: read from Föhn instead of the ISG, then read-only |
+| `FOEHN_URL`        | empty                  | Address of Föhn, e.g. `http://raspi:8580`                  |
+| `POLL_SECONDS`     | `60`                   | Poll interval, at least 20                                 |
+| `RAW_DAYS`         | `30`                   | After that, readings are compacted to 15-minute averages   |
+| `READ_ONLY`        | `false`                | `true`: show only, write nothing                           |
+| `ALLOWED_HOSTS`    | empty                  | Further names the app answers under (comma-separated)      |
+| `PORT`, `DATA_DIR` | `8080`, `/data`        | Port inside the container, location of the database        |
 
-Die App antwortet nur unter Namen, die eine fremde Webseite nicht übernehmen kann: IP-Adressen, `localhost`, Namen ohne
-Punkt (`nas`), `*.local` und `*.home.arpa`. Ist sie unter einem anderen Namen erreichbar, etwa hinter einem Reverse
-Proxy, gehört der Name in `ALLOWED_HOSTS`. Das schützt vor DNS-Rebinding: Ohne Anmeldung wäre eine Webseite, die ihren
-Namen auf die Adresse der App zeigen lässt, sonst dieselbe Herkunft und dürfte schreiben.
+The app only answers under names a foreign website cannot take over: IP addresses, `localhost`, names without a dot
+(`nas`), `*.local` and `*.home.arpa`. If it is reachable under another name, for example behind a reverse proxy, that
+name belongs in `ALLOWED_HOSTS`. This protects against DNS rebinding: without a login, a website that points its name
+at the address of the app would otherwise count as the same origin and could write.
 
-### Ohne ISG: Föhn
+### Without an ISG: Föhn
 
-Wer kein ISG hat, kann die Wärmepumpe mit [Föhn](https://github.com/thorsten/foehn) über die Serviceschnittstelle
-lesen und das Cockpit davor stellen: `SOURCE=foehn` und `FOEHN_URL=http://<raspi>:8580`. Das Cockpit zeigt dann
-Übersicht, Verlauf, Werte, Sollwerte und Zeitprogramme, ändert aber nichts. Föhn braucht dafür `read_only = true`
-(seine Vorgabe) und kein Token. Die Zuordnung der Werte ist noch an keiner Anlage geprüft, siehe
+If you have no ISG, [Föhn](https://github.com/thorsten/foehn) can read the heat pump through its service interface, and
+the Cockpit can sit in front of it: `SOURCE=foehn` and `FOEHN_URL=http://<raspi>:8580`. The Cockpit then shows overview,
+history, values, setpoints and weekly programs, but changes nothing. Föhn needs `read_only = true` (its default) and no
+token for that. The mapping of the values has not been checked on a real plant yet, see
 [`docs/DECISIONS.md`](docs/DECISIONS.md).
 
-## Lokal entwickeln
+## Developing locally
 
 ```
-make hooks          # Git-Hooks aktivieren: commitlint, schnelle Checks vor dem Commit, make check vor dem Push
-make mock           # nachgebautes ISG auf :8099, damit nichts an der echten Heizung dreht
-ISG_URL=http://localhost:8099 make dev   # Dienst :8080 und Vite :5173
-make mock-foehn     # nachgebautes Föhn auf :8580
+make hooks          # enable the Git hooks: commitlint, quick checks before a commit, make check before a push
+make mock           # mock ISG on :8099, so nothing touches the real heating
+ISG_URL=http://localhost:8099 make dev   # service :8080 and Vite :5173
+make mock-foehn     # mock Föhn on :8580
 SOURCE=foehn FOEHN_URL=http://localhost:8580 make dev
-make up             # Container wie auf dem NAS, http://localhost:8180
+make up             # container as on the NAS, http://localhost:8180
 ```
 
-Prüfen wie die CI: `make check` (oxlint, oxfmt, `tsc`, Vitest mit Coverage ≥ 90 % für Dienst und Oberfläche, Vite-Build,
-Playwright, Lighthouse-Budget). Nach einem bestandenen Lauf bei sauberem Arbeitsbaum merkt sich `make check` den Stand;
-`git push` prüft genau diesen Stand dann nicht noch einmal. In `make check` läuft Lighthouse je Seite einmal
-(`LH_RUNS=3 make check` für drei Läufe wie in der CI).
-Einzeln: `make e2e` (Playwright, Desktop und Mobil, mit axe) und `make lighthouse`. Beide bauen die Oberfläche nach
-`e2e/.build` und starten den echten Dienst vor einem nachgebauten ISG (`e2e/server.ts`).
-Commit-Nachrichten: `make commitlint MSG=<Datei>` oder `make commitlint FROM=<sha> TO=<sha>`.
+Check like the CI does: `make check` (oxlint, oxfmt, `tsc`, Vitest with coverage ≥ 90 % for service and interface, Vite
+build, Playwright, Lighthouse budget). After a passed run on a clean working tree, `make check` remembers that state;
+`git push` then does not check exactly that state a second time. Within `make check`, Lighthouse runs once per page
+(`LH_RUNS=3 make check` for three runs as in the CI).
+Individually: `make e2e` (Playwright, desktop and mobile, with axe) and `make lighthouse`. Both build the interface to
+`e2e/.build` and start the real service in front of a mock ISG (`e2e/server.ts`).
+Commit messages: `make commitlint MSG=<file>` or `make commitlint FROM=<sha> TO=<sha>`.
 
-## Wie die App mit dem ISG spricht
+## How the app talks to the ISG
 
-Das ISG hat keine API. Gelesen werden dieselben HTML-Seiten wie im Browser (`?s=0`, `?s=1,0`, `?s=1,1`, `?s=2,0`,
-`?s=2,3`, nacheinander, einmal pro Abfrage), geschrieben wird über dasselbe `save.php` wie in der Servicewelt.
-Schreibbar sind nur die Parameter aus `WRITABLE` in `server/isg.ts` und die Schaltpaare der Zeitprogramme; alles andere
-lehnt `Isg.save()` ab, im Nur-Lese-Modus schreibt es gar nicht. Vor jedem Schreiben prüft der Dienst den Wert gegen die
-Grenzen, die das ISG nennt.
+The ISG has no API. The app reads the same HTML pages as the browser (`?s=0`, `?s=1,0`, `?s=1,1`, `?s=2,0`, `?s=2,3`,
+one after the other, once per poll) and writes through the same `save.php` as the Servicewelt. Only the parameters in
+`WRITABLE` in `server/isg.ts` and the switching pairs of the weekly programs can be written; `Isg.save()` refuses
+everything else, and in read-only mode it does not write at all. Before each write, the service checks the value
+against the limits the ISG names.
 
-| Aufruf                                   | Zweck                                                                 |
-| ---------------------------------------- | --------------------------------------------------------------------- |
-| `GET /api/state`                         | aktueller Stand: Messwerte, Zustände, Betriebsart, Fehlerliste        |
-| `GET /api/history?keys=&from=&to=`       | Zeitreihen, `GET /api/daily?days=` Tageswerte der Zähler              |
-| `GET /api/settings`, `GET /api/programs` | Sollwerte und Zeitprogramme aus dem Speicher, `?fresh` liest neu      |
-| `POST /api/settings`                     | Sollwerte schreiben: `{ "changes": [{ "id": "val5", "value": 21 }] }` |
-| `PUT /api/mode`                          | Betriebsart schreiben: `{ "value": 11 }`                              |
-| `PUT /api/programs/<name>`               | Zeitprogramm schreiben: `{ "days": [{ "ranges": [[24, 88]] }] }`      |
+| Request                                  | Purpose                                                              |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| `GET /api/state`                         | Current state: readings, active states, operating mode, fault list   |
+| `GET /api/history?keys=&from=&to=`       | Time series; `GET /api/daily?days=` daily values of the counters     |
+| `GET /api/settings`, `GET /api/programs` | Setpoints and weekly programs from memory, `?fresh` reads them again |
+| `POST /api/settings`                     | Write setpoints: `{ "changes": [{ "id": "val5", "value": 21 }] }`    |
+| `PUT /api/mode`                          | Write the operating mode: `{ "value": 11 }`                          |
+| `PUT /api/programs/<name>`               | Write a weekly program: `{ "days": [{ "ranges": [[24, 88]] }] }`     |
 
-Entwickelt gegen ISG plus v12.1.2 mit Regler 304 trend. Was noch nicht an der echten Anlage erprobt ist, steht in
-[docs/DECISIONS.md](docs/DECISIONS.md).
+Developed against ISG plus v12.1.2 with a 304 trend controller. What has not been tried on the real plant yet is listed
+in [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## Dokumentation
+## Releasing
 
-- [CLAUDE.md](CLAUDE.md) – Regeln für Menschen und Agenten
-- [docs/DECISIONS.md](docs/DECISIONS.md) – getroffene Entscheidungen und offene Punkte
+A version is a tag `vX.Y.Z` on `main`. From that tag, GitHub Actions builds the image
+`ghcr.io/thorsten/lwz-cockpit:X.Y.Z` (and `X.Y`) and creates a GitHub release whose text is the section of that version
+in [`CHANGELOG.md`](CHANGELOG.md).
 
-## Lizenz
+1. Be on `main` with everything merged. Write the section `## [X.Y.Z] – YYYY-MM-DD` in `CHANGELOG.md` (it may stay
+   uncommitted; it goes into the release commit).
+2. `make release VERSION=X.Y.Z` sets the version in `package.json`, creates the commit `chore: release vX.Y.Z`, runs
+   `make check` over exactly that state and only then sets the tag. If anything fails, there is no tag.
+3. `git push origin main vX.Y.Z`. Only this step publishes, and it cannot be taken back.
+
+On the NAS, `compose.nas.yaml` pulls `latest`, the state of `main`. To run a fixed version, put
+`ghcr.io/thorsten/lwz-cockpit:X.Y.Z` there.
+
+## Documentation
+
+The project documentation is in German.
+
+- [CLAUDE.md](CLAUDE.md): rules for humans and agents
+- [docs/DECISIONS.md](docs/DECISIONS.md): decisions taken and open points
+- [CHANGELOG.md](CHANGELOG.md): what changed per version
+
+## License
 
 [MIT](LICENSE)
-
-## Release
-
-Eine Version ist ein Tag `vX.Y.Z` auf `main`. Aus dem Tag baut GitHub Actions das Image
-`ghcr.io/thorsten/lwz-cockpit:X.Y.Z` (und `X.Y`) und legt ein GitHub-Release an, dessen Text der Abschnitt der Version
-aus [`CHANGELOG.md`](CHANGELOG.md) ist.
-
-1. Auf `main`, alles gemergt. In `CHANGELOG.md` den Abschnitt `## [X.Y.Z] – JJJJ-MM-TT` schreiben (darf ungesichert
-   bleiben, er kommt in den Release-Commit).
-2. `make release VERSION=X.Y.Z`: setzt die Version in `package.json`, legt den Commit `chore: release vX.Y.Z` an, lässt
-   `make check` über genau diesen Stand laufen und setzt danach den Tag. Scheitert etwas, gibt es keinen Tag.
-3. `git push origin main vX.Y.Z`. Erst dieser Schritt veröffentlicht, und er lässt sich nicht zurücknehmen.
-
-Auf dem NAS zieht `compose.nas.yaml` `latest`, also den Stand von `main`. Wer eine feste Version fahren will, trägt dort
-`ghcr.io/thorsten/lwz-cockpit:X.Y.Z` ein.
