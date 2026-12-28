@@ -30,7 +30,8 @@ fi
 echo "→ make check über den Stand des Release"
 make --no-print-directory check
 
-git tag -a "$tag" -m "$tag" -m "$notes"
+# verbatim: Sonst streicht git die Überschriften des Abschnitts ("### Neu") als Kommentare
+git tag -a "$tag" --cleanup=verbatim -m "$tag" -m "$notes"
 cat <<NEXT
 
 ✓ $tag steht lokal. Veröffentlichen (unumkehrbar: Image und GitHub-Release entstehen aus dem Tag):
