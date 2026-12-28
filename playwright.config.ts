@@ -6,8 +6,11 @@ const port = Number(process.env.E2E_PORT ?? 4173);
 const executablePath = process.env.CHROME_PATH;
 const launchOptions = { args: ['--disable-dev-shm-usage'], ...(executablePath ? { executablePath } : {}) };
 
+const build = process.env.E2E_BUILD ? { E2E_BUILD: process.env.E2E_BUILD } : {};
+
 /**
- * E2E-Tests gegen den Vite-Build und den echten Dienst vor einem nachgebauten ISG (e2e/server.ts). Aufruf: npm run e2e
+ * E2E-Tests gegen den Vite-Build und den echten Dienst vor einem nachgebauten ISG bzw. einem nachgebauten Föhn
+ * (e2e/server.ts). Aufruf: npm run e2e
  */
 export default defineConfig({
   testDir: './e2e',
@@ -25,13 +28,23 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], launchOptions } },
-    { name: 'mobile', use: { ...devices['Pixel 7'], launchOptions } },
+    { name: 'desktop', testIgnore: /foehn\.spec\.ts/, use: { ...devices['Desktop Chrome'], launchOptions } },
+    { name: 'mobile', testIgnore: /foehn\.spec\.ts/, use: { ...devices['Pixel 7'], launchOptions } },
+    // Derselbe Dienst vor dem nachgebauten Föhn statt vor dem nachgebauten ISG, auf eigenen Ports
+    { name: 'foehn', testMatch: /foehn\.spec\.ts/, use: { ...devices['Desktop Chrome'], launchOptions, baseURL: `http://127.0.0.1:${port + 10}` } },
   ],
-  webServer: {
-    command: 'node --disable-warning=ExperimentalWarning e2e/server.ts',
-    url: `http://127.0.0.1:${port}/api/state`,
-    reuseExistingServer: !process.env.CI,
-    env: { E2E_PORT: String(port), ...(process.env.E2E_BUILD ? { E2E_BUILD: process.env.E2E_BUILD } : {}) },
-  },
+  webServer: [
+    {
+      command: 'node --disable-warning=ExperimentalWarning e2e/server.ts',
+      url: `http://127.0.0.1:${port}/api/state`,
+      reuseExistingServer: !process.env.CI,
+      env: { E2E_PORT: String(port), ...build },
+    },
+    {
+      command: 'node --disable-warning=ExperimentalWarning e2e/server.ts',
+      url: `http://127.0.0.1:${port + 10}/api/state`,
+      reuseExistingServer: !process.env.CI,
+      env: { E2E_PORT: String(port + 10), E2E_SOURCE: 'foehn', ...build },
+    },
+  ],
 });

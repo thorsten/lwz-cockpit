@@ -15,6 +15,7 @@
     "dev:server": "node --disable-warning=ExperimentalWarning --watch server/main.ts",
     "dev:web": "vite",
     "mock": "node --disable-warning=ExperimentalWarning server/testing/run-mock.ts",
+    "mock:foehn": "node --disable-warning=ExperimentalWarning server/testing/run-mock-foehn.ts",
     "build": "vite build",
     "start": "node --disable-warning=ExperimentalWarning server/main.ts",
     "typecheck": "tsc -p tsconfig.json && tsc -p web/tsconfig.json",
