@@ -44,6 +44,9 @@ Entscheidungen, Abweichungen und offene Punkte für den Betreiber stehen mit Beg
 - Agenten führen diese Checks selbst aus: `make precommit` vor jedem Commit, `make check` und commitlint vor jedem Merge, Push oder „fertig“. Kommt ein neuer Check in `.github/workflows/ci.yml` dazu, gehört er auch in `make check`.
 - Kann ein Check in der Umgebung nicht laufen (z. B. Docker in einer Sandbox), ihn mit dem nächstbesten Ersatz ausführen und im Bericht ausdrücklich nennen, was nicht geprüft wurde. `--no-verify` nur in diesem Fall und nie stillschweigend. In einer Sandbox ohne geladenes Chromium: `CHROME_PATH=<Pfad zu Chrome>` vor `make e2e` und `make lighthouse`.
 - Kein `any`, weder in der Oberfläche noch im Dienst.
+- Releases: `make release VERSION=x.y.z` auf `main` (Version, Commit `chore: release vX.Y.Z`, `make check`, Tag), vorher den
+  Abschnitt in `CHANGELOG.md` schreiben. Den Tag pusht der Betreiber oder ein Agent nur nach ausdrücklicher Zustimmung:
+  Daraus entstehen Image und GitHub-Release (`docker.yml`, `release.yml`).
 - Gebaut wird ausschließlich in GitHub Actions. Das Image kommt aus `.github/workflows/docker.yml`, nie von Hand vom Rechner in die Registry.
 - **Das ISG ist eine echte Heizung.** Geschrieben wird nur, was in `WRITABLE` (`server/isg.ts`) steht, dazu die Schaltpaare
   der Zeitprogramme, nur nach Prüfung gegen die Grenzen, die das ISG selbst nennt, und nur auf ausdrückliche Aktion des

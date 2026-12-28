@@ -6,7 +6,7 @@ NODE := node --disable-warning=ExperimentalWarning
 # Läufe je Seite im Lighthouse-Budget; die CI nimmt 3
 LH_RUNS ?= 1
 
-.PHONY: help install hooks dev mock mock-foehn up down lint format fix typecheck precommit test coverage build e2e lighthouse commitlint check
+.PHONY: help install hooks dev mock mock-foehn up down lint format fix typecheck precommit test coverage build e2e lighthouse commitlint check release
 
 help: ## Diese Übersicht
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-12s %s\n", $$1, $$2}'
@@ -85,3 +85,6 @@ check: precommit coverage build e2e lighthouse ## Alles, was die CI prüft
 	else \
 		echo "✓ make check bestanden. Arbeitsbaum nicht sauber: Der Stand wird nicht gemerkt, pre-push prüft noch einmal."; \
 	fi
+
+release: node_modules ## Release auf main vorbereiten: Version, Commit, make check, Tag. VERSION=x.y.z, gepusht wird von Hand
+	@scripts/release.sh "$(VERSION)"
