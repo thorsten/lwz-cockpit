@@ -3,9 +3,9 @@
 // damit Oberfläche und Verlauf nicht merken, woher ein Wert kommt. Die Namen links sind die Register der FHEM-Tabelle
 // (Firmware 4.39 und 5.39). Die Zuordnung ist am Quelltext von Föhn geprüft, nicht an einer Anlage: siehe docs/DECISIONS.md.
 import { KEYS } from '../shared/keys.ts';
-import type { Mode } from '../shared/types.ts';
-import type { FoehnReading } from './foehn.ts';
-import type { ParsedEntry, Reading } from './source.ts';
+import type { Mode, Program, ProgramDay, ProgramName, Range, Setting, SettingsPage } from '../shared/types.ts';
+import { FoehnError, type FoehnReading, type FoehnRegister } from './foehn.ts';
+import { DAYS, type ParsedEntry, type Reading } from './source.ts';
 
 interface Mapped {
   key: string;
@@ -149,4 +149,91 @@ export function toErrors(readings: FoehnReading[]): string[][] {
     rows.push([cell(`fault${i}CODE`), cell(`fault${i}DATE`), cell(`fault${i}TIME`)]);
   }
   return rows;
+}
+
+// Dieselben Sollwerte, die die App am ISG zeigt (WRITABLE in isg.ts), unter ihren Namen bei Föhn. Nur zur Anzeige.
+const SETTINGS: Record<SettingsPage, { id: string; label: string }[]> = {
+  heizen: [
+    { id: 'p01RoomTempDayHC1', label: 'RAUMTEMP. TAG' },
+    { id: 'p02RoomTempNightHC1', label: 'RAUMTEMP. NACHT' },
+    { id: 'p03RoomTempStandbyHC1', label: 'RAUMTEMP. BEREITSCHAFT' },
+  ],
+  warmwasser: [
+    { id: 'p04DHWsetDayTemp', label: 'WARMWASSERTEMP. TAG' },
+    { id: 'p05DHWsetNightTemp', label: 'WARMWASSERTEMP. NACHT' },
+    { id: 'p06DHWsetStandbyTemp', label: 'WARMWASSERTEMP. BEREITSCHAFT' },
+  ],
+  lueften: [
+    { id: 'p07FanStageDay', label: 'STUFE TAG' },
+    { id: 'p08FanStageNight', label: 'STUFE NACHT' },
+    { id: 'p09FanStageStandby', label: 'STUFE BEREITSCHAFT' },
+    { id: 'p99FanStageParty', label: 'STUFE PARTY' },
+  ],
+};
+
+// Schrittweite nach dem Aufbau des Registers: Temperaturen in Zehntelgrad, Stufen ganzzahlig
+const STEPS: Record<string, number> = { '5temp': 0.1, '1clean': 1 };
+
+/** "12" -> 12; leer oder fehlend ist keine Grenze (Number('') wäre 0) */
+const limit = (s: string | undefined): number => (s === undefined || s.trim() === '' ? Number.NaN : Number(s));
+
+/** Sollwerte einer Seite. Was Föhn nicht mit Grenzen und bekanntem Aufbau beschreibt, fehlt. */
+export function toSettings(page: SettingsPage, readings: FoehnReading[], registers: FoehnRegister[]): Setting[] {
+  const out: Setting[] = [];
+  for (const { id, label } of SETTINGS[page]) {
+    const register = registers.find((x) => x.name === id);
+    const step = register?.layout === undefined ? undefined : STEPS[register.layout];
+    const min = limit(register?.min);
+    const max = limit(register?.max);
+    if (!register || step === undefined || !Number.isFinite(min) || !Number.isFinite(max)) continue;
+    const value = readings.find((x) => x.key === id)?.value;
+    out.push({ id, label, value: typeof value === 'number' ? value : null, min, max, step, unit: register.unit ?? '' });
+  }
+  return out;
+}
+
+const PROGRAMS: Record<ProgramName, { prefix: string; label: string }> = {
+  heizen: { prefix: 'programHC1', label: 'Heizprogramm' },
+  warmwasser: { prefix: 'programDHW', label: 'Warmwasserprogramm' },
+  lueften: { prefix: 'programFan', label: 'Lüfterprogramm' },
+};
+// Tage, wie die FHEM-Tabelle sie nennt, in der Reihenfolge von DAYS
+const DAY_CODES = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'So'];
+const WINDOWS = [0, 1, 2];
+
+/** "06:30" -> 26, "24:00" -> 96, "n.a." -> null (kein Fenster). undefined: keine Zeit im Viertelstundenraster. */
+function quarter(value: unknown): number | null | undefined {
+  if (value === 'n.a.') return null;
+  const m = typeof value === 'string' ? value.match(/^(\d{2}):(\d{2})$/) : null;
+  if (!m) return undefined;
+  const minutes = Number(m[1]) * 60 + Number(m[2]);
+  return Number(m[2]) < 60 && minutes <= 1440 && minutes % 15 === 0 ? minutes / 15 : undefined;
+}
+
+/**
+ * Zeitprogramm aus den Schaltpaaren programXX_<Tag>_<0..2> (Felder start und end). Ein Fenster, das die App nicht
+ * darstellen kann (außerhalb des Rasters, über Mitternacht), macht das Programm unlesbar: lieber ein Fehler als eine
+ * Anzeige, die nicht stimmt.
+ */
+export function toProgram(name: ProgramName, readings: FoehnReading[]): Program {
+  const { prefix, label } = PROGRAMS[name];
+  const byKey = new Map(readings.map((r) => [r.key, r.value]));
+  const days = DAY_CODES.map((code, d): ProgramDay => {
+    const ids = WINDOWS.map((n) => `${prefix}_${code}_${n}`);
+    const ranges: Range[] = [];
+    for (const id of ids) {
+      const from = byKey.get(`${id}.start`);
+      const to = byKey.get(`${id}.end`);
+      if (from === undefined || to === undefined) throw new FoehnError(`${label}: ${id} fehlt in den Werten von Föhn (noch nicht gelesen?).`);
+      const start = quarter(from);
+      const end = quarter(to);
+      if (start === null && end === null) continue;
+      if (typeof start !== 'number' || typeof end !== 'number' || start >= end) {
+        throw new FoehnError(`${label}, ${DAYS[d]}: ${id} ist nicht darstellbar (${String(from)} bis ${String(to)}).`);
+      }
+      ranges.push([start, end]);
+    }
+    return { day: DAYS[d] ?? code, ids, ranges: ranges.toSorted((a, b) => a[0] - b[0]) };
+  });
+  return { label, days };
 }
