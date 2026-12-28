@@ -1,6 +1,7 @@
 // Schlüssel der Messwerte, die Dienst und Oberfläche gezielt ansprechen. Ein Schlüssel ist "<seite>.<beschriftung>":
 // Er entsteht aus der Beschriftung, die das ISG auf der Seite zeigt (slug() in server/isg.ts). Benennt eine neue
 // ISG-Version eine Zeile um, zeigt die Oberfläche dort „–“ und der Verlauf beginnt unter neuem Schlüssel: dann hier anpassen.
+// Liest der Dienst aus Föhn statt vom ISG, bildet server/foehn-map.ts dessen Werte auf dieselben Schlüssel ab.
 export const KEYS = {
   flow: 'anlage.vorlauftemp',
   return: 'anlage.ruecklauftemp',
@@ -35,4 +36,6 @@ export const KEYS = {
   heatOutput: 'berechnet.heizleistung',
   /** Statussymbol (Flag), kein Messwert */
   circuitPump: 'status.heizkreispumpe',
+  /** Statussymbol (Flag), kein Messwert */
+  compressor: 'status.verdichter',
 } as const;
