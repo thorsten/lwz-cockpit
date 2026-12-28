@@ -20,6 +20,7 @@ export const state: StateResponse = {
   error: null,
   age: 12,
   readOnly: false,
+  source: 'isg',
   pollSeconds: 60,
   mode: { value: 11, label: 'AUTOMATIK' },
   modes: [
@@ -72,6 +73,7 @@ export const state: StateResponse = {
 export const settings: SettingsResponse = {
   readAt: 1_798_300_000_000,
   readOnly: false,
+  source: 'isg',
   mode: state.mode,
   modes: state.modes,
   groups: [
@@ -97,6 +99,7 @@ const days = (range: [number, number]) =>
 export const programs: ProgramsResponse = {
   readAt: 1_798_300_000_000,
   readOnly: false,
+  source: 'isg',
   programs: {
     heizen: { label: 'Heizprogramm', days: days([0, 96]) },
     warmwasser: { label: 'Warmwasserprogramm', days: days([16, 88]) },

@@ -1,5 +1,12 @@
 // API-Vertrag zwischen Dienst (server/) und Oberfläche (web/). Beide Seiten importieren diese Typen.
 
+/** Woher der Dienst liest: das ISG oder Föhn (https://github.com/thorsten/foehn). */
+export type SourceId = 'isg' | 'foehn';
+/** Name der Quelle für Meldungen */
+export const SOURCE_LABELS: Record<SourceId, string> = { isg: 'ISG', foehn: 'Föhn' };
+/** Im Satz: "gelesen vom ISG", "gelesen von Föhn" */
+export const SOURCE_FROM: Record<SourceId, string> = { isg: 'vom ISG', foehn: 'von Föhn' };
+
 /** Ein Messwert von einer ISG-Seite. */
 export interface Entry {
   key: string;
@@ -14,6 +21,8 @@ export interface Entry {
   text?: string;
   /** Zähler (Wärmemenge, Leistungsaufnahme, Laufzeit) */
   counter?: boolean;
+  /** false: steht unter „Werte“, kommt aber nicht in den Verlauf (nicht zugeordnete Werte von Föhn) */
+  history?: false;
 }
 
 /** Aktiver Zustand, z. B. "VERDICHTER". Das ISG listet nur aktive Zustände. */
@@ -56,7 +65,9 @@ export interface State {
 
 export interface StateResponse extends State {
   age: number | null;
+  /** READ_ONLY gesetzt oder eine Quelle, über die nicht geschrieben wird */
   readOnly: boolean;
+  source: SourceId;
   pollSeconds: number;
 }
 
@@ -98,6 +109,7 @@ export interface SettingsResponse {
   mode: Mode | null;
   modes: Mode[];
   readOnly: boolean;
+  source: SourceId;
 }
 
 export interface SettingChange {
@@ -141,6 +153,7 @@ export interface ProgramsResponse {
   programs: Record<ProgramName, Program>;
   readAt: number;
   readOnly: boolean;
+  source: SourceId;
 }
 
 export interface ProgramWrite {

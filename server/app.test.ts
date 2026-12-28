@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ProgramsResponse, SettingsResponse, StateResponse } from '../shared/types.ts';
 import { type App, type Config, createApp, loadConfig } from './app.ts';
+import type { ParsedEntry, Source } from './source.ts';
 import { createMock, type MockIsg } from './testing/mock-isg.ts';
 
 const webDir = mkdtempSync(join(tmpdir(), 'lwz-web-'));
@@ -19,9 +20,9 @@ const logs: string[] = [];
 let mock: MockIsg;
 let isgUrl: string;
 
-async function boot(overrides: Partial<Config> = {}): Promise<{ app: App; url: string }> {
+async function boot(overrides: Partial<Config> = {}, source?: Source): Promise<{ app: App; url: string }> {
   const config: Config = { ...loadConfig({}), isgUrl, port: 0, dataDir: ':memory:', webDir, log: (...a) => logs.push(a.join(' ')), ...overrides };
-  const app = createApp(config);
+  const app = source ? createApp(config, source) : createApp(config);
   apps.push(app);
   await app.start();
   return { app, url: `http://127.0.0.1:${(app.server.address() as AddressInfo).port}` };
@@ -407,5 +408,76 @@ describe('static files', () => {
     expect(outside.status).toBe(404);
     const unbuilt = await boot({ webDir: join(webDir, 'missing') });
     expect(await error(await fetch(`${unbuilt.url}/`))).toMatch(/npm run build/);
+  });
+});
+
+const entry = (key: string, extra: Partial<ParsedEntry> = {}): ParsedEntry => ({
+  key,
+  page: key.slice(0, key.indexOf('.')),
+  group: 'G',
+  label: key,
+  value: 1,
+  unit: '',
+  ...extra,
+});
+// SELBST GEBAUT: eine Quelle ohne writer, wie Föhn
+const readOnlySource = (): Source => ({
+  id: 'foehn',
+  label: 'Föhn',
+  url: 'http://foehn.test',
+  read: async () => ({
+    entries: [entry('anlage.vorlauftemp'), entry('foehn.sGlobal.relHumidity', { history: false })],
+    mode: null,
+    modes: [],
+    energyManagement: null,
+    system: null,
+  }),
+  errors: async () => [],
+  settings: async () => [],
+  program: async (name) => ({ label: name, days: [] }),
+});
+
+describe('source', () => {
+  it('names the ISG as source in state, settings and programs', async () => {
+    const { app, url } = await boot();
+    await app.poll(true);
+    const state = (await (await fetch(`${url}/api/state`)).json()) as StateResponse;
+    const settings = (await (await fetch(`${url}/api/settings`)).json()) as SettingsResponse;
+    const programs = (await (await fetch(`${url}/api/programs`)).json()) as ProgramsResponse;
+    expect([state.source, settings.source, programs.source]).toEqual(['isg', 'isg', 'isg']);
+    expect([state.readOnly, settings.readOnly, programs.readOnly]).toEqual([false, false, false]);
+  });
+
+  it('refuses every write and reports read-only when the source has no writer', async () => {
+    const { app, url } = await boot({ readOnly: false }, readOnlySource());
+    await app.poll(true);
+    const state = (await (await fetch(`${url}/api/state`)).json()) as StateResponse;
+    expect([state.source, state.readOnly, state.ok]).toEqual(['foehn', true, true]);
+    const refused = 'Mit Föhn läuft die App nur lesend.';
+    const mode = await write(url, '/api/mode', { value: 11 }, { method: 'PUT' });
+    const settings = await write(url, '/api/settings', { changes: [{ id: 'val5', value: 21 }] });
+    const program = await write(url, '/api/programs/heizen', { days: [] }, { method: 'PUT' });
+    expect([mode.status, await error(mode)]).toEqual([403, refused]);
+    expect([settings.status, await error(settings)]).toEqual([403, refused]);
+    expect([program.status, await error(program)]).toEqual([403, refused]);
+    expect(logs.some((l) => l.includes('Föhn: http://foehn.test') && l.includes('nur lesend'))).toBe(true);
+  });
+
+  it('keeps values marked history: false out of the history', async () => {
+    const { app, url } = await boot({}, readOnlySource());
+    await app.poll();
+    expect(Object.keys(app.state.values)).toEqual(['anlage.vorlauftemp', 'foehn.sGlobal.relHumidity']);
+    const body = (await (await fetch(`${url}/api/history?keys=anlage.vorlauftemp,foehn.sGlobal.relHumidity`)).json()) as {
+      series: Record<string, unknown[]>;
+    };
+    expect(body.series['anlage.vorlauftemp']).toHaveLength(1);
+    expect(body.series['foehn.sGlobal.relHumidity']).toEqual([]);
+  });
+
+  it('names the source when it cannot be read', async () => {
+    const failing: Source = { ...readOnlySource(), read: () => Promise.reject(new Error('kaputt')) };
+    const { app } = await boot({}, failing);
+    await app.poll();
+    expect([app.state.ok, app.state.error]).toEqual([false, 'Föhn nicht erreichbar: kaputt']);
   });
 });
