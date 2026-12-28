@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ageText, clockTime, nf, quarterToTime, sentence, settingDigits, settingName, workFactor } from './format.ts';
+import { ageText, clockTime, nf, quarterToTime, readFrom, readOnlyNote, sentence, settingDigits, settingName, workFactor } from './format.ts';
 
 it('formats numbers the German way', () => {
   expect(nf(20)).toBe('20,0');
@@ -20,7 +20,14 @@ it('turns ISG labels into readable text', () => {
 it('formats times, age and the work factor', () => {
   expect([quarterToTime(0), quarterToTime(26), quarterToTime(96)]).toEqual(['00:00', '06:30', '24:00']);
   expect(clockTime(new Date(2026, 11, 26, 14, 54).getTime())).toBe('14:54');
-  expect([ageText(null), ageText(30), ageText(600), ageText(7200)]).toEqual(['warte auf ISG …', 'aktuell', 'Stand vor 10 min', 'Stand vor 2 h']);
+  expect([ageText(null), ageText(30), ageText(600), ageText(7200)]).toEqual(['warte auf Daten …', 'aktuell', 'Stand vor 10 min', 'Stand vor 2 h']);
   expect(workFactor(21, 8.4)).toBeCloseTo(2.5);
   expect(workFactor(1, 0.1)).toBeNull();
+});
+
+it('names the source and why nothing can be written', () => {
+  expect([readFrom('isg'), readFrom('foehn')]).toEqual(['Vom ISG', 'Von Föhn']);
+  expect(readOnlyNote({ source: 'isg', readOnly: false })).toBe('');
+  expect(readOnlyNote({ source: 'isg', readOnly: true })).toBe('Die App läuft im Nur-Lese-Modus.');
+  expect(readOnlyNote({ source: 'foehn', readOnly: true })).toBe('Mit Föhn läuft die App nur lesend.');
 });

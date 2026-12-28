@@ -250,3 +250,57 @@ it('values: groups all readings, active states and the error list', () => {
   expect(screen.getByRole('table', { name: 'x: G' })).toBeInTheDocument();
   expect(shown({ key: 'k', page: 'p', group: 'g', label: 'l', value: null, unit: '', text: 'AUS' })).toBe('AUS');
 });
+
+it('control and programs: with Föhn everything is shown but locked', async () => {
+  const group = settings.groups[0]!;
+  mockApi({
+    'GET /api/settings': {
+      ...settings,
+      source: 'foehn',
+      readOnly: true,
+      groups: [{ ...group, items: [{ id: 'p01RoomTempDayHC1', label: 'RAUMTEMP. TAG', value: 20.5, min: 12, max: 30, step: 0.1, unit: '°C' }] }],
+    },
+    'GET /api/programs': { ...programs, source: 'foehn', readOnly: true },
+  });
+  const control = withToast(<Control onChanged={() => undefined} />);
+  await screen.findByText(/Mit Föhn läuft die App nur lesend\./);
+  expect(screen.getByText(/Von Föhn gelesen um/)).toBeInTheDocument();
+  expect(screen.queryByText(/Vom ISG/)).toBeNull();
+  expect(screen.getByLabelText('Raumtemp. tag')).toHaveTextContent('20,5 °C');
+  expect(screen.getByRole('button', { name: 'Raumtemp. tag erhöhen' })).toBeDisabled();
+  control.unmount();
+
+  withToast(<Programs />);
+  await screen.findByText(/Mit Föhn läuft die App nur lesend\./);
+  expect(screen.getByText(/Von Föhn gelesen um/)).toBeInTheDocument();
+});
+
+it('programs: names the ISG and the read-only mode', async () => {
+  mockApi({ 'GET /api/programs': { ...programs, readOnly: true } });
+  withToast(<Programs />);
+  await screen.findByText(/Die App läuft im Nur-Lese-Modus\./);
+  expect(screen.getByText(/Vom ISG gelesen um/)).toBeInTheDocument();
+});
+
+it('values: shows unmapped Föhn readings under their register with their own names', () => {
+  render(
+    <Values
+      state={{
+        ...state,
+        source: 'foehn',
+        values: {
+          'foehn.sGlobal.relHumidity': {
+            key: 'foehn.sGlobal.relHumidity',
+            page: 'foehn',
+            group: 'sGlobal',
+            label: 'relHumidity',
+            value: 38.5,
+            unit: '%',
+            history: false,
+          },
+        },
+      }}
+    />,
+  );
+  expect(within(table('Föhn: sGlobal')).getByRole('row', { name: /relHumidity/ })).toHaveTextContent('relHumidity38,50 %');
+});

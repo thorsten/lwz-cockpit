@@ -3,7 +3,7 @@ import type { Mode, ModeWrite, ModeWriteResponse, Setting, SettingsResponse, Set
 import { api, errorText } from '../api.ts';
 import { useToast } from '../components/Toast.tsx';
 import { Loading, Notice, Panel, PrimaryButton, QuietButton, Section, TextButton } from '../components/ui.tsx';
-import { clockTime, nf, sentence, settingDigits, settingName } from '../format.ts';
+import { clockTime, nf, readFrom, readOnlyNote, sentence, settingDigits, settingName } from '../format.ts';
 import { useLoad } from '../hooks.ts';
 
 const GROUP_TITLES = { heizen: 'Heizen', warmwasser: 'Warmwasser', lueften: 'Lüftungsstufen' };
@@ -62,7 +62,7 @@ export function Control({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
 
   if (error && !data) return <Notice>{error}</Notice>;
-  if (!data) return <Loading>Liest Einstellungen vom ISG …</Loading>;
+  if (!data) return <Loading>Liest Einstellungen …</Loading>;
 
   const settings = data.groups.flatMap((g) => g.items);
   const pending = settings.filter((s) => s.id in changes);
@@ -146,10 +146,9 @@ export function Control({ onChanged }: { onChanged: () => void }) {
         </PrimaryButton>
       </div>
       <p className="mt-4 max-w-[70ch] text-sm text-muted">
-        {data.readOnly
-          ? 'Die App läuft im Nur-Lese-Modus.'
-          : 'Änderungen werden direkt in die Wärmepumpe geschrieben. Solange das Energiemanagement aktiv ist, verschiebt der Sunny Home Manager die Solltemperaturen zeitweise selbst nach oben.'}{' '}
-        Vom ISG gelesen um {clockTime(data.readAt)} Uhr.{' '}
+        {readOnlyNote(data) ||
+          'Änderungen werden direkt in die Wärmepumpe geschrieben. Solange das Energiemanagement aktiv ist, verschiebt der Sunny Home Manager die Solltemperaturen zeitweise selbst nach oben.'}{' '}
+        {readFrom(data.source)} gelesen um {clockTime(data.readAt)} Uhr.{' '}
         <TextButton disabled={loading} onClick={() => void reload(true).then(() => setChanges({}))}>
           {loading ? 'Liest …' : 'Neu lesen'}
         </TextButton>
