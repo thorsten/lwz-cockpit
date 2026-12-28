@@ -2,7 +2,7 @@
 // und die berechnete Heizleistung.
 import { KEYS } from '../shared/keys.ts';
 import type { Entry, Flag } from '../shared/types.ts';
-import type { ParsedEntry } from './isg.ts';
+import type { ParsedEntry } from './source.ts';
 
 const COUNTER_GROUPS = new Set(['WÄRMEMENGE', 'LEISTUNGSAUFNAHME', 'LAUFZEITEN']);
 

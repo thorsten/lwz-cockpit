@@ -1,7 +1,12 @@
 // Client und Parser für die Servicewelt-Oberfläche des ISG (getestet gegen v12.1.2, LWZ 304 Trend).
 // Das ISG hat keine API – wir lesen dieselben HTML-Seiten wie der Browser und
 // speichern über dasselbe save.php wie die Originaloberfläche.
-import type { EnergyManagement, Entry, Mode, ProgramDay, ProgramName, ProgramWrite, Range, Setting, SettingsPage, SystemStatus } from '../shared/types.ts';
+import type { EnergyManagement, Mode, ProgramDay, ProgramName, ProgramWrite, Range, Setting, SettingsPage, SystemStatus } from '../shared/types.ts';
+import { SOURCE_LABELS } from '../shared/types.ts';
+import { DAYS, type ModeState, type ParsedEntry, RefusedError, type Source, SourceError } from './source.ts';
+
+export { DAYS };
+export type { ParsedEntry };
 
 export const PAGES = {
   start: '?s=0',
@@ -24,7 +29,6 @@ export const PROGRAMS: Record<ProgramName, { page: string; label: string }> = {
   lueften: { page: '?s=3,2', label: 'Lüfterprogramm' },
 };
 
-export const DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const UNUSED = 128; // „kein Schaltpaar“ in den Zeitprogrammen
 const SLOTS = 96; // Viertelstunden pro Tag
 
@@ -56,7 +60,7 @@ export interface SaveField {
 }
 
 /** Das ISG ist nicht erreichbar oder antwortet nicht wie erwartet (für den Aufrufer: HTTP 502). */
-export class IsgError extends Error {}
+export class IsgError extends SourceError {}
 
 /**
  * Darf dieses Feld mit diesem Wert an save.php gehen? Entweder ein Parameter aus WRITABLE mit einer Zahl oder ein
@@ -70,11 +74,6 @@ export function saveable({ name, value }: SaveField): boolean {
   const a = Number(pair[1]);
   const b = Number(pair[2]);
   return (a === UNUSED && b === UNUSED) || (a < b && b <= SLOTS);
-}
-
-/** Zeile einer Info-Seite: Messwert oder Statussymbol (flag). */
-export interface ParsedEntry extends Entry {
-  flag?: boolean;
 }
 
 export interface StartPage {
@@ -368,4 +367,43 @@ export class Isg {
       }
     }, true);
   }
+}
+
+const INFO_PAGES = ['anlage', 'waermepumpe', 'status', 'fachmann'] as const;
+
+/** Das ISG als Quelle des Dienstes. Geschrieben wird ausschließlich über Isg.save() und dessen Schranke. */
+export function isgSource(isg: Isg): Source {
+  const start = async (): Promise<ModeState> => parseStart(await isg.get(PAGES.start, { urgent: true }));
+  return {
+    id: 'isg',
+    label: SOURCE_LABELS.isg,
+    url: isg.base,
+    async read() {
+      const entries: ParsedEntry[] = [];
+      for (const page of INFO_PAGES) entries.push(...parseInfoPage(await isg.get(PAGES[page]), page));
+      if (entries.length === 0) throw new Error('Die ISG-Seiten enthielten keine Messwerte (Oberfläche geändert?).');
+      return { entries, ...parseStart(await isg.get(PAGES.start)) };
+    },
+    errors: async () => parseErrors(await isg.get(PAGES.fehler)),
+    // Nur Zahlenwerte aus WRITABLE: Die Betriebsart hat ihren eigenen Weg (writer.mode)
+    settings: async (page, urgent) => parseSettings(await isg.get(SETTINGS_PAGES[page], { urgent })).filter((s) => WRITABLE[s.id]?.kind === 'number'),
+    program: async (name, urgent) => ({ label: PROGRAMS[name].label, days: parseProgram(await isg.get(PROGRAMS[name].page, { urgent })) }),
+    writer: {
+      modes: start,
+      async mode(mode) {
+        await isg.save([{ name: MODE_FIELD, value: String(mode.value) }]);
+        return start();
+      },
+      settings: (writes) => isg.save(writes.map(({ setting, value }) => ({ name: setting.id, value: formatNumber(value, setting.step) }))),
+      async program(current, wanted) {
+        let fields: SaveField[];
+        try {
+          fields = buildProgramPayload(current, wanted);
+        } catch (err) {
+          throw new RefusedError(err instanceof Error ? err.message : String(err), { cause: err });
+        }
+        await isg.save(fields);
+      },
+    },
+  };
 }

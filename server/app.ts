@@ -9,7 +9,6 @@ import type {
   ProgramsResponse,
   ProgramWrite,
   Range,
-  Setting,
   SettingChange,
   SettingsGroup,
   SettingsPage,
@@ -18,26 +17,11 @@ import type {
   State,
   StateResponse,
 } from '../shared/types.ts';
+import { SOURCE_FROM } from '../shared/types.ts';
 import { Store } from './db.ts';
 import { HttpError, hostAllowed, json, readJson, serveStatic } from './http.ts';
-import {
-  buildProgramPayload,
-  formatNumber,
-  Isg,
-  IsgError,
-  MODE_FIELD,
-  PAGES,
-  type ParsedEntry,
-  PROGRAMS,
-  parseErrors,
-  parseInfoPage,
-  parseProgram,
-  parseSettings,
-  parseStart,
-  type SaveField,
-  SETTINGS_PAGES,
-  WRITABLE,
-} from './isg.ts';
+import { Isg, isgSource } from './isg.ts';
+import { PROGRAM_NAMES, RefusedError, SETTINGS_PAGE_NAMES, type SettingWrite, type Source, SourceError, type Writer } from './source.ts';
 import { toValues } from './values.ts';
 
 export interface Config {
@@ -76,7 +60,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
 const localDay = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
-const INFO_PAGES = ['anlage', 'waermepumpe', 'status', 'fachmann'] as const;
 // Was nicht bei jeder Abfrage gelesen wird, hat ein eigenes Alter
 const REFRESH_MS = 10 * 60_000; // Einstellungen und Programme im Hintergrund frisch halten
 const ERRORS_MS = 10 * 60_000; // Fehlerliste
@@ -85,9 +68,9 @@ const COMPACT_MS = 60 * 60_000; // alte Rohwerte verdichten
 interface Cached<T> {
   /** Zeitpunkt des letzten Lesens in ms, 0 = noch nie */
   readonly readAt: number;
-  /** Aus dem Speicher; nur beim allerersten Mal vom ISG */
+  /** Aus dem Speicher; nur beim allerersten Mal von der Quelle */
   get(): Promise<T>;
-  /** Neu vom ISG lesen. Läuft schon ein Lesen, bekommt der Aufrufer dessen Ergebnis statt eines zweiten. */
+  /** Neu von der Quelle lesen. Läuft schon ein Lesen, bekommt der Aufrufer dessen Ergebnis statt eines zweiten. */
   refresh(urgent?: boolean): Promise<T>;
 }
 
@@ -152,21 +135,26 @@ export interface App {
   readonly server: Server;
   readonly state: State;
   readonly store: Store;
-  /** Liest einmal alle Seiten vom ISG. full: auch das, was sonst nur alle zehn Minuten gelesen wird (Fehlerliste, Einstellungen, Programme). */
+  /** Liest einmal alles von der Quelle. full: auch das, was sonst nur alle zehn Minuten gelesen wird (Fehlerliste, Einstellungen, Programme). */
   poll(full?: boolean): Promise<void>;
   /** Startet den Webserver und die regelmäßige Abfrage. */
   start(): Promise<void>;
   stop(): Promise<void>;
 }
 
-export function createApp(config: Config): App {
+export function createSource(config: Config): Source {
+  return isgSource(new Isg(config.isgUrl, { readOnly: config.readOnly }));
+}
+
+export function createApp(config: Config, source: Source = createSource(config)): App {
   const { log } = config;
-  const isg = new Isg(config.isgUrl, { readOnly: config.readOnly });
+  // Ohne writer gibt es nichts zu schreiben, egal was READ_ONLY sagt
+  const readOnly = config.readOnly || !source.writer;
   const store = new Store(config.dataDir, { rawDays: config.rawDays });
   const state: State = {
     ts: 0,
     ok: false,
-    error: 'Noch keine Daten vom ISG.',
+    error: `Noch keine Daten ${SOURCE_FROM[source.id]}.`,
     values: {},
     flags: [],
     mode: null,
@@ -176,23 +164,16 @@ export function createApp(config: Config): App {
     errors: [],
   };
 
-  const readSettingsPage = async (name: SettingsPage, urgent: boolean): Promise<Setting[]> =>
-    parseSettings(await isg.get(SETTINGS_PAGES[name], { urgent })).filter((s) => WRITABLE[s.id]);
-  const readProgram = async (name: ProgramName, urgent: boolean): Promise<Program> => ({
-    label: PROGRAMS[name].label,
-    days: parseProgram(await isg.get(PROGRAMS[name].page, { urgent })),
-  });
-
   // Einstellungen und Zeitprogramme liegen immer im Speicher bereit, damit die Oberfläche
-  // nicht auf das langsame ISG (rund 2 s je Seite) warten muss.
+  // nicht auf die Quelle warten muss (das ISG braucht rund 2 s je Seite).
   const settings = cached(async (urgent): Promise<SettingsGroup[]> => {
     const groups: SettingsGroup[] = [];
-    for (const name of Object.keys(SETTINGS_PAGES) as SettingsPage[]) groups.push({ name, items: await readSettingsPage(name, urgent) });
+    for (const name of SETTINGS_PAGE_NAMES) groups.push({ name, items: await source.settings(name, urgent) });
     return groups;
   });
   const programs = cached(async (urgent): Promise<Record<ProgramName, Program>> => {
     const out = {} as Record<ProgramName, Program>;
-    for (const name of Object.keys(PROGRAMS) as ProgramName[]) out[name] = await readProgram(name, urgent);
+    for (const name of PROGRAM_NAMES) out[name] = await source.program(name, urgent);
     return out;
   });
 
@@ -212,18 +193,19 @@ export function createApp(config: Config): App {
 
   async function pollOnce(full: boolean): Promise<void> {
     try {
-      const entries: ParsedEntry[] = [];
-      for (const page of INFO_PAGES) entries.push(...parseInfoPage(await isg.get(PAGES[page]), page));
-      if (entries.length === 0) throw new Error('Die ISG-Seiten enthielten keine Messwerte (Oberfläche geändert?).');
-      const start = parseStart(await isg.get(PAGES.start));
+      const { entries, ...start } = await source.read();
       if (full || Date.now() - errorsAt > ERRORS_MS) {
-        state.errors = parseErrors(await isg.get(PAGES.fehler));
+        state.errors = await source.errors();
         errorsAt = Date.now();
       }
 
       const { values, flags } = toValues(entries);
       const ts = Math.floor(Date.now() / 1000);
-      store.record(ts, localDay(), Object.values(values));
+      store.record(
+        ts,
+        localDay(),
+        Object.values(values).filter((e) => e.history !== false),
+      );
       Object.assign(state, { ts, ok: true, error: null, values, flags, ...start } satisfies Partial<State>);
       if (Date.now() - compactedAt > COMPACT_MS) {
         const removed = store.compact(ts);
@@ -232,7 +214,7 @@ export function createApp(config: Config): App {
       }
     } catch (err) {
       state.ok = false;
-      state.error = `ISG nicht erreichbar: ${message(err)}`;
+      state.error = `${source.label} nicht erreichbar: ${message(err)}`;
       log('Abfrage fehlgeschlagen:', message(err));
       return;
     }
@@ -244,68 +226,63 @@ export function createApp(config: Config): App {
     }
   }
 
-  function assertWritable(req: IncomingMessage): void {
+  function writerFor(req: IncomingMessage): Writer {
+    if (!source.writer) throw new HttpError(403, `Mit ${source.label} läuft die App nur lesend.`);
     if (config.readOnly) throw new HttpError(403, 'Die App läuft im Nur-Lese-Modus (READ_ONLY).');
     // Schutz vor fremden Webseiten, die im Heimnetz Formulare an die App schicken
     if (req.headers['x-requested-with'] !== 'lwz-cockpit') throw new HttpError(403, 'Anfrage abgelehnt.');
     const origin = req.headers.origin;
     if (origin && (!URL.canParse(origin) || new URL(origin).host !== req.headers.host)) throw new HttpError(403, 'Anfrage abgelehnt.');
+    return source.writer;
   }
 
-  async function writeMode(value: number): Promise<ModeWriteResponse> {
+  async function writeMode(writer: Writer, value: number): Promise<ModeWriteResponse> {
     // Vor der ersten Abfrage sind die Betriebsarten noch nicht bekannt
-    const modes = state.modes.length ? state.modes : parseStart(await isg.get(PAGES.start, { urgent: true })).modes;
+    const modes = state.modes.length ? state.modes : (await writer.modes()).modes;
     const mode = modes.find((m) => m.value === value);
     if (!mode) throw new HttpError(400, 'Unbekannte Betriebsart.');
-    await isg.save([{ name: MODE_FIELD, value: String(mode.value) }]);
+    const after = await writer.mode(mode);
     log(`Betriebsart -> ${mode.label}`);
-    const after = parseStart(await isg.get(PAGES.start, { urgent: true }));
     Object.assign(state, { mode: after.mode, modes: after.modes } satisfies Partial<State>);
     return { mode: after.mode };
   }
 
-  /** Schreibt mehrere Sollwerte in einem Rutsch: ein save.php-Aufruf, danach jede betroffene Seite einmal neu lesen. */
-  async function writeSettings(changes: SettingChange[]): Promise<SettingsWriteResponse> {
+  /** Schreibt mehrere Sollwerte in einem Rutsch, danach jede betroffene Seite einmal neu lesen. */
+  async function writeSettings(writer: Writer, changes: SettingChange[]): Promise<SettingsWriteResponse> {
     const groups = await settings.get();
-    const fields: SaveField[] = [];
+    const writes: SettingWrite[] = [];
     const pages = new Set<SettingsPage>();
     for (const { id, value } of changes) {
-      const spec = WRITABLE[id];
-      const current = spec?.kind === 'number' ? groups.find((g) => g.name === spec.page)?.items.find((x) => x.id === id) : undefined;
-      if (spec?.kind !== 'number' || !current) throw new HttpError(400, 'Dieser Parameter kann nicht geändert werden.');
+      const group = groups.find((g) => g.items.some((x) => x.id === id));
+      const current = group?.items.find((x) => x.id === id);
+      if (!group || !current) throw new HttpError(400, 'Dieser Parameter kann nicht geändert werden.');
       const stepped = Math.round(value / current.step) * current.step;
       if (stepped < current.min || stepped > current.max) {
         throw new HttpError(400, `${current.label}: erlaubt sind ${current.min} bis ${current.max}${current.unit ? ` ${current.unit}` : ''}.`);
       }
-      fields.push({ name: id, value: formatNumber(stepped, current.step) });
-      pages.add(spec.page);
+      writes.push({ setting: current, value: stepped });
+      pages.add(group.name);
       log(`${current.label} (${id}): ${current.value} -> ${stepped}`);
     }
-    await isg.save(fields);
+    await writer.settings(writes);
     for (const name of pages) {
       const group = groups.find((g) => g.name === name);
-      if (group) group.items = await readSettingsPage(name, true);
+      if (group) group.items = await source.settings(name, true);
     }
     // Die Übersicht soll die neuen Sollwerte gleich zeigen, nicht erst nach der nächsten Abfrage
     void poll();
     return { groups };
   }
 
-  async function writeProgram(name: string, wanted: ProgramWrite): Promise<Program> {
-    if (!(name in PROGRAMS)) throw new HttpError(404, 'Unbekanntes Programm.');
-    const key = name as ProgramName;
+  async function writeProgram(writer: Writer, name: string, wanted: ProgramWrite): Promise<Program> {
+    const key = PROGRAM_NAMES.find((n) => n === name);
+    if (!key) throw new HttpError(404, 'Unbekanntes Programm.');
     const all = await programs.get();
     const current = all[key].days;
-    if (current.length !== 7) throw new HttpError(502, 'Zeitprogramm konnte nicht vom ISG gelesen werden.');
-    let fields: SaveField[];
-    try {
-      fields = buildProgramPayload(current, wanted.days);
-    } catch (err) {
-      throw new HttpError(400, message(err));
-    }
-    await isg.save(fields);
-    log(`${PROGRAMS[key].label} gespeichert`);
-    all[key] = await readProgram(key, true);
+    if (current.length !== 7) throw new HttpError(502, `Zeitprogramm konnte nicht ${SOURCE_FROM[source.id]} gelesen werden.`);
+    await writer.program(current, wanted.days);
+    log(`${all[key].label} gespeichert`);
+    all[key] = await source.program(key, true);
     return all[key];
   }
 
@@ -325,7 +302,8 @@ export function createApp(config: Config): App {
       const body: StateResponse = {
         ...state,
         age: state.ts ? Math.floor(Date.now() / 1000) - state.ts : null,
-        readOnly: config.readOnly,
+        readOnly,
+        source: source.id,
         pollSeconds: config.pollSeconds,
       };
       return json(req, res, 200, body);
@@ -343,34 +321,34 @@ export function createApp(config: Config): App {
     }
     if (req.method === 'GET' && path === '/api/settings') {
       const groups = await (q.has('fresh') ? settings.refresh() : settings.get());
-      const body: SettingsResponse = { groups, readAt: settings.readAt, mode: state.mode, modes: state.modes, readOnly: config.readOnly };
+      const body: SettingsResponse = { groups, readAt: settings.readAt, mode: state.mode, modes: state.modes, readOnly, source: source.id };
       return json(req, res, 200, body);
     }
     if (req.method === 'POST' && path === '/api/settings') {
-      assertWritable(req);
-      return json(req, res, 200, await writeSettings(parseSettingsWrite(await readJson(req))));
+      const writer = writerFor(req);
+      return json(req, res, 200, await writeSettings(writer, parseSettingsWrite(await readJson(req))));
     }
     if (req.method === 'PUT' && path === '/api/mode') {
-      assertWritable(req);
-      return json(req, res, 200, await writeMode(parseModeWrite(await readJson(req))));
+      const writer = writerFor(req);
+      return json(req, res, 200, await writeMode(writer, parseModeWrite(await readJson(req))));
     }
     if (req.method === 'GET' && path === '/api/programs') {
       const all = await (q.has('fresh') ? programs.refresh() : programs.get());
-      const body: ProgramsResponse = { programs: all, readAt: programs.readAt, readOnly: config.readOnly };
+      const body: ProgramsResponse = { programs: all, readAt: programs.readAt, readOnly, source: source.id };
       return json(req, res, 200, body);
     }
     const prog = path.match(/^\/api\/programs\/([a-z]+)$/);
     if (req.method === 'PUT' && prog) {
-      assertWritable(req);
-      return json(req, res, 200, await writeProgram(prog[1]!, parseProgramWrite(await readJson(req))));
+      const writer = writerFor(req);
+      return json(req, res, 200, await writeProgram(writer, prog[1]!, parseProgramWrite(await readJson(req))));
     }
     throw new HttpError(404, 'Nicht gefunden.');
   }
 
   const server = createServer((req, res) => {
     route(req, res).catch((err: unknown) => {
-      // Eigene Absagen behalten ihren Status, Ärger mit dem ISG ist 502, alles andere ein Fehler der App
-      const status = err instanceof HttpError ? err.status : err instanceof IsgError ? 502 : 500;
+      // Eigene Absagen behalten ihren Status, Ärger mit der Quelle ist 502, alles andere ein Fehler der App
+      const status = err instanceof HttpError ? err.status : err instanceof RefusedError ? 400 : err instanceof SourceError ? 502 : 500;
       if (status >= 500) log('Fehler:', err instanceof Error && status === 500 ? (err.stack ?? err.message) : message(err));
       json(req, res, status, { error: status === 500 ? 'Interner Fehler der App, siehe Protokoll des Dienstes.' : message(err) });
     });
@@ -385,7 +363,9 @@ export function createApp(config: Config): App {
     start: () =>
       new Promise((done) => {
         server.listen(config.port, () => {
-          log(`LWZ Cockpit läuft auf Port ${config.port}, ISG: ${config.isgUrl}, Abfrage alle ${config.pollSeconds} s${config.readOnly ? ', nur lesend' : ''}`);
+          log(
+            `LWZ Cockpit läuft auf Port ${config.port}, ${source.label}: ${source.url}, Abfrage alle ${config.pollSeconds} s${readOnly ? ', nur lesend' : ''}`,
+          );
           void poll();
           timer = setInterval(() => void poll(), config.pollSeconds * 1000);
           done();
