@@ -14,11 +14,14 @@ import type {
   SettingsPage,
   SettingsResponse,
   SettingsWriteResponse,
+  SourceId,
   State,
   StateResponse,
 } from '../shared/types.ts';
 import { SOURCE_FROM } from '../shared/types.ts';
 import { Store } from './db.ts';
+import { Foehn } from './foehn.ts';
+import { foehnSource } from './foehn-source.ts';
 import { HttpError, hostAllowed, json, readJson, serveStatic } from './http.ts';
 import { Isg, isgSource } from './isg.ts';
 import { PROGRAM_NAMES, RefusedError, SETTINGS_PAGE_NAMES, type SettingWrite, type Source, SourceError, type Writer } from './source.ts';
@@ -26,6 +29,10 @@ import { toValues } from './values.ts';
 
 export interface Config {
   isgUrl: string;
+  /** Woher gelesen wird (SOURCE). Mit foehn läuft die App nur lesend. */
+  source: SourceId;
+  /** Adresse von Föhn (FOEHN_URL), nur mit source "foehn" */
+  foehnUrl: string;
   port: number;
   pollSeconds: number;
   dataDir: string;
@@ -41,8 +48,14 @@ export interface Config {
 const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
+  const source = env.SOURCE ?? 'isg';
+  if (source !== 'isg' && source !== 'foehn') throw new Error(`SOURCE=${source}: erlaubt sind isg und foehn.`);
+  const foehnUrl = env.FOEHN_URL ?? '';
+  if (source === 'foehn' && !foehnUrl) throw new Error('SOURCE=foehn braucht FOEHN_URL, z. B. http://raspi:8580.');
   return {
     isgUrl: env.ISG_URL ?? 'http://192.168.2.147',
+    source,
+    foehnUrl,
     port: Number(env.PORT ?? 8080),
     pollSeconds: Math.max(20, Number(env.POLL_SECONDS ?? 60)),
     dataDir: env.DATA_DIR ?? './data',
@@ -143,6 +156,7 @@ export interface App {
 }
 
 export function createSource(config: Config): Source {
+  if (config.source === 'foehn') return foehnSource(new Foehn(config.foehnUrl), config.log);
   return isgSource(new Isg(config.isgUrl, { readOnly: config.readOnly }));
 }
 

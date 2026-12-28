@@ -54,6 +54,13 @@ afterAll(async () => {
 });
 
 describe('configuration', () => {
+  it('chooses the source and refuses a configuration that cannot work', () => {
+    expect(loadConfig({})).toMatchObject({ source: 'isg', foehnUrl: '' });
+    expect(loadConfig({ SOURCE: 'foehn', FOEHN_URL: 'http://raspi:8580' })).toMatchObject({ source: 'foehn', foehnUrl: 'http://raspi:8580' });
+    expect(() => loadConfig({ SOURCE: 'mqtt' })).toThrow('SOURCE=mqtt: erlaubt sind isg und foehn.');
+    expect(() => loadConfig({ SOURCE: 'foehn' })).toThrow('SOURCE=foehn braucht FOEHN_URL, z. B. http://raspi:8580.');
+  });
+
   it('has defaults and reads the environment', () => {
     expect(loadConfig({})).toMatchObject({
       isgUrl: 'http://192.168.2.147',
