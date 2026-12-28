@@ -488,3 +488,16 @@ describe('source', () => {
     expect([app.state.ok, app.state.error]).toEqual([false, 'Föhn nicht erreichbar: kaputt']);
   });
 });
+
+describe('mode write', () => {
+  it('logs the change even when the ISG cannot be re-read afterwards', async () => {
+    const { app, url } = await boot();
+    await app.poll(true);
+    const before = logs.length;
+    mock.failing = ['0'];
+    const res = await write(url, '/api/mode', { value: 1 }, { method: 'PUT' });
+    expect(res.status).toBe(502);
+    expect(mock.vals.val39).toBe('1');
+    expect(logs.slice(before)).toContain('Betriebsart -> BEREITSCHAFT');
+  });
+});

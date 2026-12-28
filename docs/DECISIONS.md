@@ -13,7 +13,8 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
   Schreiben kommt erst, wenn die gelesenen Werte an einer Anlage stimmen; dann braucht es ein eigenes `WRITABLE` für
   Föhn und das Token von Föhn als Secret.
 - **Zeitfenster über Mitternacht zeigt die App mit Föhn nicht.** Die LWZ kennt Schaltpaare wie 22:00 bis 06:00, der
-  Vertrag der App (`Range`) nicht. Ein solches Programm antwortet mit 502 statt mit einer umgedeuteten Anzeige.
+  Vertrag der App (`Range`) nicht. Ein solches Programm zeigt die App nicht:
+  Unter „Programme“ steht stattdessen, welches Schaltpaar es ist. Die anderen Programme bleiben sichtbar.
 - **Der Föhn-Nachbau ist selbst gebaut.** `server/testing/mock-foehn.ts` folgt `src/api.rs` und `src/store.rs` von Föhn
   (28.12.2026), ist aber kein Mitschnitt.
 - **Schreiben ist an der echten Anlage nicht erprobt.** Der Weg über `save.php` ist aus dem Quelltext der Servicewelt
@@ -37,6 +38,16 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 
 ## Entscheidungen
 
+- **Alte Werte von Föhn sind keine aktuellen.** Föhn meldet sich als verbunden, sobald der Anschluss offen ist, und
+  behält die zuletzt gelesenen Werte. Ist die Wärmepumpe aus oder das Kabel ab, sähe die Übersicht sonst „aktuell“ aus
+  und der Verlauf bekäme gerade Striche. Jeder Wert trägt bei Föhn den Zeitpunkt des Lesens (`updated`): Ist auch der
+  jüngste Wert der Statusregister älter als 15 Minuten, scheitert die Abfrage mit einer Meldung, und es wird nichts
+  aufgezeichnet. Wer Föhn seltener als alle 15 Minuten lesen lässt, bekommt diese Meldung zu Unrecht.
+- **Ein nicht darstellbares Programm trifft nur sich selbst.** `Program` hat dafür `error`: Die Quelle liefert das
+  Programm dann ohne Tage und mit dem Grund. Vorher scheiterte das Lesen aller drei Programme, und der Dienst zeigte
+  den zuletzt gelesenen Stand weiter.
+- **Sollwerte und Programme von Föhn bei jeder Abfrage.** Föhn antwortet aus dem Speicher (`Source.refreshMs = 0`),
+  das ISG braucht 2 s je Seite und bleibt bei zehn Minuten. So fehlt nach dem Start von Föhn nichts zehn Minuten lang.
 - **Föhn als zweite Quelle hinter einer Schnittstelle.** `SOURCE=foehn` liest aus der REST-API von
   [Föhn](https://github.com/thorsten/foehn) statt vom ISG. `server/app.ts` kennt nur `Source` (`server/source.ts`);
   das ISG (`isgSource`) und Föhn (`foehnSource`) setzen sie um. Abfragetakt, Zwischenspeicher, Verlauf und die Prüfung

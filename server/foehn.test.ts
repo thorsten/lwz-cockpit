@@ -15,11 +15,13 @@ afterAll(() => mock.close());
 
 describe('Foehn client', () => {
   it('reads readings with key, register, value and unit', async () => {
+    mock.updated = '2026-12-28T08:00:00Z';
+    const at = Date.UTC(2026, 11, 28, 8);
     const readings = await new Foehn(`${url}/`).readings();
-    expect(readings.find((r) => r.key === 'sGlobal.flowTemp')).toEqual({ key: 'sGlobal.flowTemp', register: 'sGlobal', value: 42.1, unit: '°C' });
-    expect(readings.find((r) => r.key === 'sGlobal.compressor')).toEqual({ key: 'sGlobal.compressor', register: 'sGlobal', value: true });
-    expect(readings.find((r) => r.key === 'pOpMode')).toEqual({ key: 'pOpMode', register: 'pOpMode', value: 'automatic' });
-    expect(readings.find((r) => r.key === 'sHeatHCDay')).toEqual({ key: 'sHeatHCDay', register: 'sHeatHCDay', value: 11919, unit: 'Wh' });
+    expect(readings.find((r) => r.key === 'sGlobal.flowTemp')).toEqual({ key: 'sGlobal.flowTemp', register: 'sGlobal', value: 42.1, unit: '°C', updated: at });
+    expect(readings.find((r) => r.key === 'sGlobal.compressor')).toEqual({ key: 'sGlobal.compressor', register: 'sGlobal', value: true, updated: at });
+    expect(readings.find((r) => r.key === 'pOpMode')).toEqual({ key: 'pOpMode', register: 'pOpMode', value: 'automatic', updated: at });
+    expect(readings.find((r) => r.key === 'sHeatHCDay')).toEqual({ key: 'sHeatHCDay', register: 'sHeatHCDay', value: 11919, unit: 'Wh', updated: at });
   });
 
   it('reads registers with limits, layout and unit', async () => {
@@ -60,6 +62,9 @@ describe('Foehn client', () => {
     await expect(new Foehn(url).readings()).rejects.toThrow('Unerwartete Antwort von Föhn auf /api/v1/readings');
     mock.values['sGlobal.flowTemp'] = { nested: 1 };
     await expect(new Foehn(url).readings()).rejects.toThrow(FoehnError);
+    mock.values['sGlobal.flowTemp'] = 42.1;
+    mock.updated = 'gestern';
+    await expect(new Foehn(url).readings()).rejects.toThrow('Unerwartete Antwort von Föhn auf /api/v1/readings');
   });
 
   it('reports a Föhn that cannot be reached or does not answer in time', async () => {

@@ -146,7 +146,10 @@ export interface ProgramDay {
 
 export interface Program {
   label: string;
+  /** Sieben Tage; leer, wenn das Programm nicht dargestellt werden kann (siehe error) */
   days: ProgramDay[];
+  /** Warum die Quelle dieses Programm nicht so liefert, dass die App es zeigen kann */
+  error?: string;
 }
 
 export interface ProgramsResponse {

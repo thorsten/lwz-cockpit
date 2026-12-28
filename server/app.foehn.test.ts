@@ -144,23 +144,57 @@ describe('the app in front of Föhn', () => {
     ]);
   });
 
-  it('still shows the overview when Föhn has not read parameters and programs yet', async () => {
+  it('still shows the overview when Föhn has not read parameters and programs yet, and catches up on the next poll', async () => {
     for (const key of Object.keys(mock.values)) if (/^(p\d|program)/.test(key)) delete mock.values[key];
     const { app, url } = await boot();
     await app.poll(true);
     expect([app.state.ok, app.state.values[KEYS.flow]?.value]).toEqual([true, 42.1]);
     const settings = await get<SettingsResponse>(url, '/api/settings');
     expect(settings.groups[0]?.items.map((s) => s.value)).toEqual([null, null, null]);
-    const programs = await fetch(`${url}/api/programs`);
-    expect([programs.status, await error(programs)]).toEqual([502, 'Heizprogramm: programHC1_Mo_0 fehlt in den Werten von Föhn (noch nicht gelesen?).']);
+    const programs = await get<ProgramsResponse>(url, '/api/programs');
+    expect(programs.programs.heizen).toEqual({
+      label: 'Heizprogramm',
+      days: [],
+      error: 'Heizprogramm: programHC1_Mo_0 fehlt in den Werten von Föhn (noch nicht gelesen?).',
+    });
+
+    mock.reset();
+    await app.poll();
+    expect((await get<SettingsResponse>(url, '/api/settings')).groups[0]?.items.map((s) => s.value)).toEqual([20, 21, 10]);
+    const later = await get<ProgramsResponse>(url, '/api/programs');
+    expect([later.programs.heizen.error, later.programs.heizen.days.length]).toEqual([undefined, 7]);
   });
 
-  it('answers 502 for a program it cannot show', async () => {
+  it('shows the other programs when one cannot be shown, and never an older version of that one', async () => {
+    const { app, url } = await boot();
+    await app.poll(true);
+    expect((await get<ProgramsResponse>(url, '/api/programs')).programs.lueften.days).toHaveLength(7);
     mock.values['programFan_Sa_1.start'] = '22:00';
     mock.values['programFan_Sa_1.end'] = '06:00';
-    const { url } = await boot();
-    const programs = await fetch(`${url}/api/programs`);
-    expect([programs.status, await error(programs)]).toEqual([502, 'Lüfterprogramm, Samstag: programFan_Sa_1 ist nicht darstellbar (22:00 bis 06:00).']);
+    await app.poll();
+    const { programs } = await get<ProgramsResponse>(url, '/api/programs');
+    expect(programs.lueften).toEqual({
+      label: 'Lüfterprogramm',
+      days: [],
+      error: 'Lüfterprogramm, Samstag: programFan_Sa_1 ist nicht darstellbar (22:00 bis 06:00).',
+    });
+    expect([programs.heizen.days.length, programs.warmwasser.days.length]).toEqual([7, 7]);
+    expect(logs.filter((l) => l.includes('konnten nicht aktualisiert werden'))).toEqual([]);
+  });
+
+  it('does not pass off old values as current when Föhn stopped reading the heat pump', async () => {
+    const { app, url } = await boot();
+    mock.updated = '2026-12-01T00:00:00Z';
+    await app.poll();
+    expect([app.state.ok, app.state.error]).toEqual([
+      false,
+      'Föhn nicht erreichbar: Föhn hat seit mehr als 15 min keine neuen Werte von der Wärmepumpe gelesen (zuletzt 2026-12-01T00:00:00.000Z).',
+    ]);
+    const history = await get<HistoryResponse>(url, `/api/history?keys=${KEYS.flow}`);
+    expect(history.series[KEYS.flow]).toEqual([]);
+    mock.updated = new Date(Date.now() - 5 * 60_000).toISOString();
+    await app.poll();
+    expect(app.state.ok).toBe(true);
   });
 
   it('drops a counter in the wrong unit and logs that once, not every poll', async () => {

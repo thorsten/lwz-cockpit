@@ -390,10 +390,7 @@ export function isgSource(isg: Isg): Source {
     program: async (name, urgent) => ({ label: PROGRAMS[name].label, days: parseProgram(await isg.get(PROGRAMS[name].page, { urgent })) }),
     writer: {
       modes: start,
-      async mode(mode) {
-        await isg.save([{ name: MODE_FIELD, value: String(mode.value) }]);
-        return start();
-      },
+      mode: (mode) => isg.save([{ name: MODE_FIELD, value: String(mode.value) }]),
       settings: (writes) => isg.save(writes.map(({ setting, value }) => ({ name: setting.id, value: formatNumber(value, setting.step) }))),
       async program(current, wanted) {
         let fields: SaveField[];
