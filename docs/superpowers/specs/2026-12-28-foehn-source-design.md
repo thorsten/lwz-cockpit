@@ -1,6 +1,6 @@
 # Föhn als zweite Datenquelle
 
-Stand: 28.12.2026. Status: Entwurf zur Durchsicht.
+Stand: 28.12.2026. Status: umgesetzt (Plan: `docs/superpowers/plans/2026-12-28-foehn-source.md`).
 
 ## Ziel
 
@@ -39,8 +39,18 @@ Cockpit nie auf.
 Die Schnittstelle zwischen `app.ts` und der Anlage:
 
 ```ts
+/** Die Quelle ist nicht erreichbar oder antwortet nicht wie erwartet (für den Aufrufer: HTTP 502). */
 export class SourceError extends Error {}
 
+/** Die Quelle nimmt die Anfrage so nicht an, z. B. ein unmögliches Zeitprogramm (für den Aufrufer: HTTP 400). */
+export class RefusedError extends Error {}
+
+/** Gelesene Zeile: Messwert oder Zustand (flag). */
+export interface ParsedEntry extends Entry {
+  flag?: boolean;
+}
+
+/** Ein Lesedurchlauf: alle Messwerte und Zustände, dazu Betriebsart und Meldungen der Anlage. */
 export interface Reading {
   entries: ParsedEntry[];
   mode: Mode | null;
@@ -49,20 +59,36 @@ export interface Reading {
   system: SystemStatus | null;
 }
 
+export type ModeState = Pick<Reading, 'mode' | 'modes'>;
+
+/** Ein Sollwert, der geschrieben werden soll. value liegt schon im Raster und innerhalb der Grenzen von setting. */
+export interface SettingWrite {
+  setting: Setting;
+  value: number;
+}
+
 export interface Writer {
-  mode(value: number, modes: Mode[]): Promise<Pick<Reading, 'mode' | 'modes'>>;
-  settings(changes: SettingChange[], groups: SettingsGroup[]): Promise<SettingsPage[]>;
-  program(name: ProgramName, current: ProgramDay[], wanted: ProgramWrite['days']): Promise<void>;
+  /** Betriebsarten lesen, wenn sie noch nicht bekannt sind */
+  modes(): Promise<ModeState>;
+  /** Betriebsart schreiben und neu lesen */
+  mode(mode: Mode): Promise<ModeState>;
+  settings(writes: SettingWrite[]): Promise<void>;
+  /** Zeitprogramm schreiben. Passt wanted nicht zu current: RefusedError. */
+  program(current: ProgramDay[], wanted: ProgramWrite['days']): Promise<void>;
 }
 
 export interface Source {
-  readonly id: 'isg' | 'foehn';
-  /** Name für Meldungen und Protokoll: "ISG" oder "Föhn" */
+  readonly id: SourceId;
+  /** Name für Meldungen und Protokoll */
   readonly label: string;
-  read(urgent?: boolean): Promise<Reading>;
-  errors(urgent?: boolean): Promise<string[][]>;
-  settings(page: SettingsPage, urgent?: boolean): Promise<Setting[]>;
-  program(name: ProgramName, urgent?: boolean): Promise<Program>;
+  /** Adresse, nur für die Startmeldung */
+  readonly url: string;
+  read(): Promise<Reading>;
+  /** Fehlerliste der Anlage, je Eintrag eine Zeile */
+  errors(): Promise<string[][]>;
+  /** urgent: Anfrage aus der Oberfläche, vor der Hintergrundabfrage */
+  settings(page: SettingsPage, urgent: boolean): Promise<Setting[]>;
+  program(name: ProgramName, urgent: boolean): Promise<Program>;
   /** Fehlt bei Quellen, über die nicht geschrieben wird */
   readonly writer?: Writer;
 }
@@ -73,7 +99,7 @@ Fehlt `writer`, antworten die schreibenden Endpunkte mit 403 „Mit Föhn läuft
 
 ### ISG
 
-Was heute in `app.ts` ISG-spezifisch ist (Seiten lesen, parsen, `save.php`-Felder bauen), wandert als `IsgSource` nach
+Was heute in `app.ts` ISG-spezifisch ist (Seiten lesen, parsen, `save.php`-Felder bauen), wandert als `isgSource` nach
 `server/isg.ts`. Verhalten, `WRITABLE`, `saveable` und `Isg.save()` bleiben unverändert; die Schreibschranke sitzt
 weiter in `Isg.save()`. `IsgError` erbt von `SourceError`. Die bestehenden Tests laufen ohne inhaltliche Änderung.
 
@@ -82,7 +108,8 @@ weiter in `Isg.save()`. `IsgError` erbt von `SourceError`. Die bestehenden Tests
 - `Foehn`: Client mit `fetch` und Zeitlimit. Liest `/api/v1/health`, `/api/v1/readings`, `/api/v1/registers`.
   Antwortet Föhn nicht, mit einem Status ≥ 400 oder meldet `health` „disconnected“ (503), wirft er `FoehnError`
   (erbt von `SourceError`). Keine Warteschlange: Föhn antwortet aus seinem eigenen Speicher.
-- `FoehnSource`: setzt die Antworten in `Reading`, Fehlerliste, Sollwerte und Programme um.
+- `foehnSource` (eigene Datei `server/foehn-source.ts`, damit Client und Zuordnung sich nicht gegenseitig
+  importieren): setzt die Antworten mit `server/foehn-map.ts` in `Reading`, Fehlerliste, Sollwerte und Programme um.
 - Was von Föhn kommt, ist ungeprüft: Form prüfen (Liste von Objekten mit `key`, `register`, `value`), sonst
   `FoehnError`.
 
@@ -161,8 +188,8 @@ gleicht sie mit `mock-isg.ts` und der Oberfläche ab und nimmt neue in `shared/k
   Beschriftungen: `automatic` AUTOMATIK, `standby` BEREITSCHAFT, `DAYmode` TAGBETRIEB, `setback` ABSENKBETRIEB,
   `DHWmode` WARMWASSER, `manual` HANDBETRIEB, `emergency` NOTBETRIEB. Unbekannter Text: `mode` ist `null`.
 - `energyManagement` und `system` gibt Föhn nicht her: beide `null`, die Oberfläche zeigt „–“.
-- Fehlerliste: `sLast10errors` (`fault0CODE`, `fault0TIME`, `fault0DATE`, …) wird zu Zeilen `[Code, Datum, Zeit]`,
-  höchstens `number_of_faults` Zeilen.
+- Fehlerliste: `sLast10errors` (vier Plätze, `fault0CODE`, `fault0TIME`, `fault0DATE` bis `fault3…`) wird zu Zeilen
+  `[Code, Datum, Zeit]`, höchstens `number_of_faults` Zeilen.
 
 ### Sollwerte (nur Anzeige)
 
@@ -172,24 +199,26 @@ gleicht sie mit `mock-isg.ts` und der Oberfläche ab und nimmt neue in `shared/k
 | `warmwasser` | `p04DHWsetDayTemp`, `p05DHWsetNightTemp`, `p06DHWsetStandbyTemp`               |
 | `lueften`    | `p07FanStageDay`, `p08FanStageNight`, `p09FanStageStandby`, `p99FanStageParty` |
 
-`Setting.id` ist der Registername. `min` und `max` kommen aus `argMin`/`argMax` von `/api/v1/registers`, die Einheit
-ebenfalls. Schrittweite: 0,1 bei Temperaturen, 1 bei Lüfterstufen. Die Beschriftungen sind deutsch und stehen in
+`Setting.id` ist der Registername. `min` und `max` kommen aus `min`/`max` von `/api/v1/registers`, die Einheit
+ebenfalls. Schrittweite aus `layout`: `5temp` 0,1, `1clean` 1; ohne Grenzen oder mit anderem Aufbau fehlt der Sollwert. Die Beschriftungen sind deutsch und stehen in
 `foehn-map.ts`. Fehlt ein Parameter in Föhn, fehlt er in der Liste.
 
 ### Zeitprogramme (nur Anzeige)
 
-`programHC1_<Tag>_<n>`, `programDHW_<Tag>_<n>`, `programFan_<Tag>_<n>` mit Tag `Mo`…`So` und n = 0…2 werden zu
-`ProgramDay`: `06:00--22:00` wird `[24, 88]` (Viertelstunden), `n.a.--n.a.` ist kein Fenster. `ids` sind die drei
+`programHC1_<Tag>_<n>`, `programDHW_<Tag>_<n>`, `programFan_<Tag>_<n>` mit Tag `Mo`, `Tu`, `We`, `Th`, `Fr`, `Sa`, `So`
+und n = 0…2 werden zu `ProgramDay`. Jedes Schaltpaar besteht aus zwei Werten, `…_<n>.start` und `…_<n>.end`:
+`06:00` und `22:00` werden `[24, 88]` (Viertelstunden), zweimal `n.a.` ist kein Fenster. `ids` sind die drei
 Registernamen des Tages. Die Sammelregister (`Mo-Fr`, `Sa-So`, `Mo-So`) und `HC2` werden nicht gelesen.
-Zeiten außerhalb des Viertelstundenrasters werden nicht gerundet: Der Tag gilt dann als nicht lesbar und der Dienst
-antwortet für dieses Programm mit 502, statt etwas Falsches zu zeigen.
+Zeiten außerhalb des Viertelstundenrasters werden nicht gerundet, und Fenster über Mitternacht (Beginn ≥ Ende) kann
+`Range` nicht darstellen: Das Programm gilt dann als nicht lesbar und der Dienst antwortet dafür mit 502, statt etwas
+Falsches zu zeigen. Dasselbe gilt, solange Föhn die Programme noch nicht gelesen hat.
 
 ## API und Oberfläche
 
 - `StateResponse` bekommt `source: 'isg' | 'foehn'`. `SettingsResponse` und `ProgramsResponse` ebenfalls.
 - `readOnly` ist bei Föhn immer `true`; die Oberfläche sperrt die Bedienelemente wie heute im Nur-Lese-Modus.
-- Texte, die das ISG nennen („Vom ISG gelesen um …“, „Warte auf die ersten Werte vom ISG …“, „ISG nicht erreichbar“),
-  nennen die aktive Quelle. Der Hinweis im Nur-Lese-Modus lautet bei Föhn: „Mit Föhn läuft die App nur lesend.“
+- Texte, die das ISG nennen („Vom ISG gelesen um …“, „ISG nicht erreichbar“), nennen die aktive Quelle. Ladetexte,
+  die erscheinen, bevor die Oberfläche die Quelle kennt, nennen keine („Liest Einstellungen …“). Der Hinweis im Nur-Lese-Modus lautet bei Föhn: „Mit Föhn läuft die App nur lesend.“
 - Sonst keine Änderung an Ansichten, Schema oder Diagrammen.
 
 ## Fehlerfälle

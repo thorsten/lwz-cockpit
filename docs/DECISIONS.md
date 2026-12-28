@@ -4,6 +4,18 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 
 ## Offen
 
+- **Föhn ist an keiner Anlage erprobt, die Zuordnung auch nicht.** `server/foehn-map.ts` bildet die Register von Föhn
+  (Firmware 4.39 und 5.39) auf die Schlüssel des ISG ab. Geprüft ist das am Quelltext von Föhn 0.2 und an dessen
+  Registertabelle, nicht an einer Wärmepumpe. Vor dem Vertrauen: Übersicht mit der Anzeige an der Anlage vergleichen.
+  Besonders unsicher: die Einheit der Lüfterdrehzahlen (`sGlobal.*VentilatorSpeed`, hier als Hz gezeigt, Föhn nennt
+  keine), welcher der drei Lüfter Zuluft, Abluft und Fortluft ist, und ob `sGlobal.insideTemp` der Raumfühler von HK1 ist.
+- **Über Föhn wird nicht geschrieben.** Sollwerte, Betriebsart und Zeitprogramme sind mit `SOURCE=foehn` nur Anzeige.
+  Schreiben kommt erst, wenn die gelesenen Werte an einer Anlage stimmen; dann braucht es ein eigenes `WRITABLE` für
+  Föhn und das Token von Föhn als Secret.
+- **Zeitfenster über Mitternacht zeigt die App mit Föhn nicht.** Die LWZ kennt Schaltpaare wie 22:00 bis 06:00, der
+  Vertrag der App (`Range`) nicht. Ein solches Programm antwortet mit 502 statt mit einer umgedeuteten Anzeige.
+- **Der Föhn-Nachbau ist selbst gebaut.** `server/testing/mock-foehn.ts` folgt `src/api.rs` und `src/store.rs` von Föhn
+  (28.12.2026), ist aber kein Mitschnitt.
 - **Schreiben ist an der echten Anlage nicht erprobt.** Der Weg über `save.php` ist aus dem Quelltext der Servicewelt
   abgeleitet und nur gegen das nachgebaute ISG getestet. Erster Versuch an der Anlage: etwas Harmloses, etwa die
   Lüfterstufe um eins hoch und zurück. Bis dahin lässt sich mit `READ_ONLY=true` rein lesend fahren.
@@ -25,6 +37,20 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 
 ## Entscheidungen
 
+- **Föhn als zweite Quelle hinter einer Schnittstelle.** `SOURCE=foehn` liest aus der REST-API von
+  [Föhn](https://github.com/thorsten/foehn) statt vom ISG. `server/app.ts` kennt nur `Source` (`server/source.ts`);
+  das ISG (`isgSource`) und Föhn (`foehnSource`) setzen sie um. Abfragetakt, Zwischenspeicher, Verlauf und die Prüfung
+  der Anfragen gibt es dadurch einmal. Entwurf: `docs/superpowers/specs/2026-12-28-foehn-source-design.md`.
+- **Föhn-Werte unter den Schlüsseln des ISG.** Statt eigener Schlüssel je Quelle bildet `server/foehn-map.ts` die
+  Register auf `shared/keys.ts` ab, mit Beschriftung, Gruppe und Einheit des ISG (Tageszähler Wh → kWh, Summen
+  kWh → MWh). Oberfläche und Verlauf merken nicht, woher ein Wert kommt, und wer die Quelle wechselt, behält seinen
+  Verlauf. Stimmt eine Einheit nicht, entfällt der Wert. Was nicht zugeordnet ist, steht unter „Werte“ als
+  `foehn.<register>.<feld>` und kommt nicht in den Verlauf (`Entry.history`).
+- **Mit Föhn nur lesend, und das an zwei Stellen.** `foehnSource` hat keinen `writer`, also lehnt `app.ts` jede
+  schreibende Anfrage mit 403 ab, egal was `READ_ONLY` sagt. Und der Client `Foehn` hat keine Methode für `PUT`,
+  `refresh` oder `raw`. Ein Token für Föhn braucht die App deshalb nicht.
+- **Quelle falsch eingestellt: nicht starten.** Unbekanntes `SOURCE` oder `SOURCE=foehn` ohne `FOEHN_URL` beendet den
+  Dienst beim Start mit einer Meldung, statt still vom ISG zu lesen.
 - **Die Schreibschranke sitzt im ISG-Client.** `Isg.save()` schreibt im Nur-Lese-Modus nie und sonst nur, was `saveable`
   durchlässt: einen Parameter aus `WRITABLE` mit einer Zahl oder ein Schaltpaar (`a;b` mit a < b ≤ 96, unbenutzt
   `128;128`). Vorher prüfte nur der eine Aufrufer in `app.ts`; ein neuer Aufrufer hätte alles schreiben können.

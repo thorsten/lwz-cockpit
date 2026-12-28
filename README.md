@@ -22,6 +22,8 @@ oder das NAS einmal an `ghcr.io` anmelden (Token mit `read:packages`).
 | Variable           | Standard               | Bedeutung                                                |
 | ------------------ | ---------------------- | -------------------------------------------------------- |
 | `ISG_URL`          | `http://192.168.2.147` | Adresse des ISG                                          |
+| `SOURCE`           | `isg`                  | `foehn`: aus Föhn lesen statt vom ISG, dann nur lesend   |
+| `FOEHN_URL`        | leer                   | Adresse von Föhn, z. B. `http://raspi:8580`              |
 | `POLL_SECONDS`     | `60`                   | Abfrageintervall, mindestens 20                          |
 | `RAW_DAYS`         | `30`                   | danach werden Messwerte auf 15-Minuten-Mittel verdichtet |
 | `READ_ONLY`        | `false`                | `true`: nur anzeigen, nichts schreiben                   |
@@ -33,12 +35,22 @@ Punkt (`nas`), `*.local` und `*.home.arpa`. Ist sie unter einem anderen Namen er
 Proxy, gehört der Name in `ALLOWED_HOSTS`. Das schützt vor DNS-Rebinding: Ohne Anmeldung wäre eine Webseite, die ihren
 Namen auf die Adresse der App zeigen lässt, sonst dieselbe Herkunft und dürfte schreiben.
 
+### Ohne ISG: Föhn
+
+Wer kein ISG hat, kann die Wärmepumpe mit [Föhn](https://github.com/thorsten/foehn) über die Serviceschnittstelle
+lesen und das Cockpit davor stellen: `SOURCE=foehn` und `FOEHN_URL=http://<raspi>:8580`. Das Cockpit zeigt dann
+Übersicht, Verlauf, Werte, Sollwerte und Zeitprogramme, ändert aber nichts. Föhn braucht dafür `read_only = true`
+(seine Vorgabe) und kein Token. Die Zuordnung der Werte ist noch an keiner Anlage geprüft, siehe
+[`docs/DECISIONS.md`](docs/DECISIONS.md).
+
 ## Lokal entwickeln
 
 ```
 make hooks          # Git-Hooks aktivieren: commitlint, schnelle Checks vor dem Commit, make check vor dem Push
 make mock           # nachgebautes ISG auf :8099, damit nichts an der echten Heizung dreht
 ISG_URL=http://localhost:8099 make dev   # Dienst :8080 und Vite :5173
+make mock-foehn     # nachgebautes Föhn auf :8580
+SOURCE=foehn FOEHN_URL=http://localhost:8580 make dev
 make up             # Container wie auf dem NAS, http://localhost:8180
 ```
 
