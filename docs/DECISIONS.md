@@ -38,6 +38,13 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 
 ## Entscheidungen
 
+- **Releases von Hand angestoßen, in Actions veröffentlicht.** `make release VERSION=x.y.z` (`scripts/release.sh`)
+  prüft, dass man auf `main` mit sauberem Arbeitsbaum steht und `CHANGELOG.md` einen Abschnitt für die Version hat,
+  setzt die Version, committet, lässt `make check` laufen und setzt erst dann den Tag. Gepusht wird von Hand: Der Tag
+  löst `docker.yml` (Image `X.Y.Z` und `X.Y`) und `release.yml` (GitHub-Release mit dem Abschnitt aus dem Changelog)
+  aus, und das lässt sich nicht zurücknehmen. Kein Werkzeug, das Versionen aus Commits errät: Das Changelog schreibt
+  ein Mensch für den, der die Anlage betreibt. Die erste Version heißt 0.1.0; `package.json` stand bis dahin ohne
+  Bedeutung auf 0.2.0.
 - **Alte Werte von Föhn sind keine aktuellen.** Föhn meldet sich als verbunden, sobald der Anschluss offen ist, und
   behält die zuletzt gelesenen Werte. Ist die Wärmepumpe aus oder das Kabel ab, sähe die Übersicht sonst „aktuell“ aus
   und der Verlauf bekäme gerade Striche. Jeder Wert trägt bei Föhn den Zeitpunkt des Lesens (`updated`): Ist auch der

@@ -90,3 +90,18 @@ Entwickelt gegen ISG plus v12.1.2 mit Regler 304 trend. Was noch nicht an der ec
 ## Lizenz
 
 [MIT](LICENSE)
+
+## Release
+
+Eine Version ist ein Tag `vX.Y.Z` auf `main`. Aus dem Tag baut GitHub Actions das Image
+`ghcr.io/thorsten/lwz-cockpit:X.Y.Z` (und `X.Y`) und legt ein GitHub-Release an, dessen Text der Abschnitt der Version
+aus [`CHANGELOG.md`](CHANGELOG.md) ist.
+
+1. Auf `main`, alles gemergt. In `CHANGELOG.md` den Abschnitt `## [X.Y.Z] – JJJJ-MM-TT` schreiben (darf ungesichert
+   bleiben, er kommt in den Release-Commit).
+2. `make release VERSION=X.Y.Z`: setzt die Version in `package.json`, legt den Commit `chore: release vX.Y.Z` an, lässt
+   `make check` über genau diesen Stand laufen und setzt danach den Tag. Scheitert etwas, gibt es keinen Tag.
+3. `git push origin main vX.Y.Z`. Erst dieser Schritt veröffentlicht, und er lässt sich nicht zurücknehmen.
+
+Auf dem NAS zieht `compose.nas.yaml` `latest`, also den Stand von `main`. Wer eine feste Version fahren will, trägt dort
+`ghcr.io/thorsten/lwz-cockpit:X.Y.Z` ein.
