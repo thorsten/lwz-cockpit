@@ -25,9 +25,14 @@ function Figure({ label, value, unit, note }: { label: string; value: string; un
 
 export function Overview({ state }: { state: StateResponse | null }) {
   if (!state?.ts) return <Loading>Warte auf die ersten Werte …</Loading>;
-  const v = (key: string): number => state.values[key]?.value ?? 0;
-  const today = workFactor(v(KEYS.heatHeatingDay) + v(KEYS.heatWaterDay), v(KEYS.powerHeatingDay) + v(KEYS.powerWaterDay));
-  const total = workFactor(v(KEYS.heatHeatingTotal) + v(KEYS.heatWaterTotal), v(KEYS.powerHeatingTotal) + v(KEYS.powerWaterTotal));
+  const v = (key: string): number | null => state.values[key]?.value ?? null;
+  // Fehlt einer der Zähler, gibt es keine Arbeitszahl: lieber „–“ als eine Zahl aus der Hälfte der Werte
+  const factor = (heat: [string, string], power: [string, string]): number | null => {
+    const [h1, h2, p1, p2] = [...heat, ...power].map(v);
+    return typeof h1 === 'number' && typeof h2 === 'number' && typeof p1 === 'number' && typeof p2 === 'number' ? workFactor(h1 + h2, p1 + p2) : null;
+  };
+  const today = factor([KEYS.heatHeatingDay, KEYS.heatWaterDay], [KEYS.powerHeatingDay, KEYS.powerWaterDay]);
+  const total = factor([KEYS.heatHeatingTotal, KEYS.heatWaterTotal], [KEYS.powerHeatingTotal, KEYS.powerWaterTotal]);
   const em = state.energyManagement;
 
   return (

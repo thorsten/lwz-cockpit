@@ -46,8 +46,8 @@ export interface SettingWrite {
 export interface Writer {
   /** Betriebsarten lesen, wenn sie noch nicht bekannt sind */
   modes(): Promise<ModeState>;
-  /** Betriebsart schreiben und neu lesen */
-  mode(mode: Mode): Promise<ModeState>;
+  /** Betriebsart schreiben. Neu gelesen wird danach mit modes(). */
+  mode(mode: Mode): Promise<void>;
   settings(writes: SettingWrite[]): Promise<void>;
   /** Zeitprogramm schreiben. Passt wanted nicht zu current: RefusedError. */
   program(current: ProgramDay[], wanted: ProgramWrite['days']): Promise<void>;
@@ -65,6 +65,8 @@ export interface Source {
   /** urgent: Anfrage aus der Oberfläche, vor der Hintergrundabfrage */
   settings(page: SettingsPage, urgent: boolean): Promise<Setting[]>;
   program(name: ProgramName, urgent: boolean): Promise<Program>;
+  /** Wie alt Sollwerte und Programme im Speicher des Dienstes werden dürfen, in ms. Fehlt: zehn Minuten. */
+  readonly refreshMs?: number;
   /** Fehlt bei Quellen, über die nicht geschrieben wird */
   readonly writer?: Writer;
 }

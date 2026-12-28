@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KEYS } from '../shared/keys.ts';
-import { FoehnError, type FoehnReading, type FoehnRegister, type FoehnValue } from './foehn.ts';
+import type { FoehnReading, FoehnRegister, FoehnValue } from './foehn.ts';
 import { toErrors, toProgram, toReading, toSettings } from './foehn-map.ts';
 import { toValues } from './values.ts';
 
@@ -8,6 +8,7 @@ const r = (key: string, value: FoehnValue, unit?: string): FoehnReading => ({
   key,
   register: key.split('.')[0] ?? key,
   value,
+  updated: 0,
   ...(unit === undefined ? {} : { unit }),
 });
 const quiet = (): void => undefined;
@@ -253,21 +254,17 @@ describe('toProgram', () => {
     ['half a window', ['06:00', 'n.a.'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (06:00 bis n.a.).'],
     ['a time that is none', ['25:00', '26:00'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (25:00 bis 26:00).'],
     ['minutes that are none', ['06:75', '22:00'], 'Heizprogramm, Montag: programHC1_Mo_0 ist nicht darstellbar (06:75 bis 22:00).'],
-  ])('refuses %s instead of showing something else', (_what, monday, message) => {
-    const err = (() => {
-      try {
-        return toProgram('heizen', week('programHC1', [monday]));
-      } catch (e) {
-        return e;
-      }
-    })();
-    expect(err).toBeInstanceOf(FoehnError);
-    expect((err as Error).message).toBe(message);
+  ])('shows no days and says why for %s', (_what, monday, message) => {
+    expect(toProgram('heizen', week('programHC1', [monday]))).toEqual({ label: 'Heizprogramm', days: [], error: message });
   });
 
   it('says so when Föhn has not read the programs yet', () => {
-    expect(() => toProgram('heizen', [])).toThrow('Heizprogramm: programHC1_Mo_0 fehlt in den Werten von Föhn (noch nicht gelesen?).');
+    expect(toProgram('heizen', [])).toEqual({
+      label: 'Heizprogramm',
+      days: [],
+      error: 'Heizprogramm: programHC1_Mo_0 fehlt in den Werten von Föhn (noch nicht gelesen?).',
+    });
     const partial = week('programHC1', []).filter((x) => x.key !== 'programHC1_We_1.end');
-    expect(() => toProgram('heizen', partial)).toThrow('Heizprogramm: programHC1_We_1 fehlt in den Werten von Föhn (noch nicht gelesen?).');
+    expect(toProgram('heizen', partial).error).toBe('Heizprogramm: programHC1_We_1 fehlt in den Werten von Föhn (noch nicht gelesen?).');
   });
 });

@@ -164,6 +164,7 @@ export function createApp(config: Config, source: Source = createSource(config))
   const { log } = config;
   // Ohne writer gibt es nichts zu schreiben, egal was READ_ONLY sagt
   const readOnly = config.readOnly || !source.writer;
+  const refreshMs = source.refreshMs ?? REFRESH_MS;
   const store = new Store(config.dataDir, { rawDays: config.rawDays });
   const state: State = {
     ts: 0,
@@ -233,8 +234,8 @@ export function createApp(config: Config, source: Source = createSource(config))
       return;
     }
     try {
-      if (full || Date.now() - settings.readAt > REFRESH_MS) await settings.refresh(false);
-      if (full || Date.now() - programs.readAt > REFRESH_MS) await programs.refresh(false);
+      if (full || Date.now() - settings.readAt >= refreshMs) await settings.refresh(false);
+      if (full || Date.now() - programs.readAt >= refreshMs) await programs.refresh(false);
     } catch (err) {
       log('Einstellungen konnten nicht aktualisiert werden:', message(err));
     }
@@ -255,8 +256,10 @@ export function createApp(config: Config, source: Source = createSource(config))
     const modes = state.modes.length ? state.modes : (await writer.modes()).modes;
     const mode = modes.find((m) => m.value === value);
     if (!mode) throw new HttpError(400, 'Unbekannte Betriebsart.');
-    const after = await writer.mode(mode);
+    await writer.mode(mode);
+    // Erst protokollieren, dann neu lesen: Geschrieben ist es auch, wenn das Lesen danach scheitert
     log(`Betriebsart -> ${mode.label}`);
+    const after = await writer.modes();
     Object.assign(state, { mode: after.mode, modes: after.modes } satisfies Partial<State>);
     return { mode: after.mode };
   }

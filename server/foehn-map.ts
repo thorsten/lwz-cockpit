@@ -4,7 +4,7 @@
 // (Firmware 4.39 und 5.39). Die Zuordnung ist am Quelltext von Föhn geprüft, nicht an einer Anlage: siehe docs/DECISIONS.md.
 import { KEYS } from '../shared/keys.ts';
 import type { Mode, Program, ProgramDay, ProgramName, Range, Setting, SettingsPage } from '../shared/types.ts';
-import { FoehnError, type FoehnReading, type FoehnRegister } from './foehn.ts';
+import type { FoehnReading, FoehnRegister } from './foehn.ts';
 import { DAYS, type ParsedEntry, type Reading } from './source.ts';
 
 interface Mapped {
@@ -210,30 +210,39 @@ function quarter(value: unknown): number | null | undefined {
   return Number(m[2]) < 60 && minutes <= 1440 && minutes % 15 === 0 ? minutes / 15 : undefined;
 }
 
+/** Die Schaltpaare eines Programms lassen sich nicht als Fenster zeigen. */
+class Unreadable extends Error {}
+
 /**
  * Zeitprogramm aus den Schaltpaaren programXX_<Tag>_<0..2> (Felder start und end). Ein Fenster, das die App nicht
- * darstellen kann (außerhalb des Rasters, über Mitternacht), macht das Programm unlesbar: lieber ein Fehler als eine
- * Anzeige, die nicht stimmt.
+ * darstellen kann (außerhalb des Rasters, über Mitternacht) oder das Föhn noch nicht gelesen hat, macht das Programm
+ * unlesbar: Dann hat es keine Tage und nennt den Grund, statt etwas zu zeigen, das nicht stimmt. Die anderen
+ * Programme bleiben davon unberührt.
  */
 export function toProgram(name: ProgramName, readings: FoehnReading[]): Program {
   const { prefix, label } = PROGRAMS[name];
   const byKey = new Map(readings.map((r) => [r.key, r.value]));
-  const days = DAY_CODES.map((code, d): ProgramDay => {
+  const readDay = (code: string, d: number): ProgramDay => {
     const ids = WINDOWS.map((n) => `${prefix}_${code}_${n}`);
     const ranges: Range[] = [];
     for (const id of ids) {
       const from = byKey.get(`${id}.start`);
       const to = byKey.get(`${id}.end`);
-      if (from === undefined || to === undefined) throw new FoehnError(`${label}: ${id} fehlt in den Werten von Föhn (noch nicht gelesen?).`);
+      if (from === undefined || to === undefined) throw new Unreadable(`${label}: ${id} fehlt in den Werten von Föhn (noch nicht gelesen?).`);
       const start = quarter(from);
       const end = quarter(to);
       if (start === null && end === null) continue;
       if (typeof start !== 'number' || typeof end !== 'number' || start >= end) {
-        throw new FoehnError(`${label}, ${DAYS[d]}: ${id} ist nicht darstellbar (${String(from)} bis ${String(to)}).`);
+        throw new Unreadable(`${label}, ${DAYS[d]}: ${id} ist nicht darstellbar (${String(from)} bis ${String(to)}).`);
       }
       ranges.push([start, end]);
     }
     return { day: DAYS[d] ?? code, ids, ranges: ranges.toSorted((a, b) => a[0] - b[0]) };
-  });
-  return { label, days };
+  };
+  try {
+    return { label, days: DAY_CODES.map(readDay) };
+  } catch (err) {
+    if (err instanceof Unreadable) return { label, days: [], error: err.message };
+    throw err;
+  }
 }

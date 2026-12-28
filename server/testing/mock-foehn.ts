@@ -15,6 +15,8 @@ export interface MockFoehn {
   disconnected: boolean;
   /** 'text': readings ist kein JSON, 'shape': JSON, aber keine Liste */
   garbled: false | 'text' | 'shape';
+  /** Zeitpunkt, zu dem Föhn die Werte gelesen haben will (RFC 3339); null = gerade eben */
+  updated: string | null;
   /** Code des einen Eintrags in der Fehlerliste, leer = keine Fehler */
   fault: string;
   /** Alle Anfragen, die nicht GET waren. Die App darf über Föhn nicht schreiben: Die Liste muss leer bleiben. */
@@ -134,9 +136,8 @@ function initial(): Record<string, unknown> {
 }
 
 export function createFoehnMock({ delayMs = 0 }: { delayMs?: number } = {}): MockFoehn {
-  const updated = '2026-12-28T08:00:00Z';
-
   const readings = (): unknown[] => {
+    const updated = mock.updated ?? new Date().toISOString();
     const all: Record<string, unknown> = {
       ...mock.values,
       'sLast10errors.number_of_faults': mock.fault ? 1 : 0,
@@ -201,6 +202,7 @@ export function createFoehnMock({ delayMs = 0 }: { delayMs?: number } = {}): Moc
     down: false,
     disconnected: false,
     garbled: false,
+    updated: null,
     fault: '',
     writes: [],
     reset() {
@@ -209,6 +211,7 @@ export function createFoehnMock({ delayMs = 0 }: { delayMs?: number } = {}): Moc
       mock.down = false;
       mock.disconnected = false;
       mock.garbled = false;
+      mock.updated = null;
       mock.fault = '';
       mock.writes = [];
     },

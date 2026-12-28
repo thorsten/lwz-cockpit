@@ -15,6 +15,8 @@ export interface FoehnReading {
   register: string;
   value: FoehnValue;
   unit?: string;
+  /** Wann Föhn den Wert von der Wärmepumpe gelesen hat, ms seit 1970 */
+  updated: number;
 }
 
 /** Ein Register aus GET /api/v1/registers. min und max sind Text, wie Föhn sie liefert. */
@@ -34,7 +36,9 @@ function parseReading(v: unknown): FoehnReading | null {
   if (!isRecord(v) || typeof v.key !== 'string' || typeof v.register !== 'string') return null;
   const value = v.value;
   if (typeof value !== 'number' && typeof value !== 'boolean' && typeof value !== 'string') return null;
-  return { key: v.key, register: v.register, value, ...text(v.unit, 'unit') };
+  const updated = typeof v.updated === 'string' ? Date.parse(v.updated) : Number.NaN;
+  if (!Number.isFinite(updated)) return null;
+  return { key: v.key, register: v.register, value, ...text(v.unit, 'unit'), updated };
 }
 
 function parseRegister(v: unknown): FoehnRegister | null {
@@ -78,7 +82,11 @@ export class Foehn {
     return out;
   }
 
-  /** Alle aktuellen Werte. Hat Föhn die Verbindung zur Wärmepumpe verloren, sind seine Werte alt: dann ein Fehler. */
+  /**
+   * Alle Werte aus dem Speicher von Föhn. Meldet Föhn die Verbindung zur Wärmepumpe als verloren: ein Fehler.
+   * Föhn meldet aber auch „ok“, solange nur der Anschluss offen ist, und behält alte Werte: Wie alt ein Wert ist,
+   * sagt allein updated (siehe foehn-source.ts).
+   */
   async readings(): Promise<FoehnReading[]> {
     const health = await this.#get('/api/v1/health');
     const body = isRecord(health.body) ? health.body : {};

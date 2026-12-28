@@ -81,87 +81,93 @@ export function Programs() {
         <Segmented label="Programm" value={name} choices={NAMES.map((n) => ({ value: n, label: data.programs[n].label }))} onChange={pick} />
       </div>
 
-      <Panel className="mt-6 py-1 sm:py-1">
-        {program.days.map((day, d) => {
-          const ranges = week[d] ?? [];
-          return (
-            <fieldset key={day.day} className="grid gap-x-4 gap-y-2 border-b border-line py-4 last:border-0 md:grid-cols-[7rem_1fr]">
-              <legend className="float-left font-display text-lg font-semibold">{day.day}</legend>
-              <div>
-                <div aria-hidden="true" className="relative h-5 overflow-hidden rounded-md border border-ink/40 bg-paper">
-                  {ranges.map(([a, b]) => (
-                    <span
-                      key={`${a}-${b}`}
-                      className="absolute inset-y-0"
-                      style={{ left: `${(a / 96) * 100}%`, width: `${((b - a) / 96) * 100}%`, background: COLORS[name] }}
-                    />
-                  ))}
-                </div>
-                <div aria-hidden="true" className="flex justify-between text-xs text-muted">
-                  <span>0</span>
-                  <span>6</span>
-                  <span>12</span>
-                  <span>18</span>
-                  <span>24</span>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  {ranges.map((range, i) => (
-                    <span key={i} className="inline-flex items-center gap-1.5">
-                      <TimeSelect
-                        label={`${day.day} Fenster ${i + 1} Beginn`}
-                        value={range[0]}
-                        onChange={(q) =>
-                          update(
-                            d,
-                            ranges.map((r, j) => (j === i ? [q, r[1]] : r)),
-                          )
-                        }
+      {program.error ? (
+        <div className="mt-6">
+          <Notice>{program.error}</Notice>
+        </div>
+      ) : (
+        <Panel className="mt-6 py-1 sm:py-1">
+          {program.days.map((day, d) => {
+            const ranges = week[d] ?? [];
+            return (
+              <fieldset key={day.day} className="grid gap-x-4 gap-y-2 border-b border-line py-4 last:border-0 md:grid-cols-[7rem_1fr]">
+                <legend className="float-left font-display text-lg font-semibold">{day.day}</legend>
+                <div>
+                  <div aria-hidden="true" className="relative h-5 overflow-hidden rounded-md border border-ink/40 bg-paper">
+                    {ranges.map(([a, b]) => (
+                      <span
+                        key={`${a}-${b}`}
+                        className="absolute inset-y-0"
+                        style={{ left: `${(a / 96) * 100}%`, width: `${((b - a) / 96) * 100}%`, background: COLORS[name] }}
                       />
-                      bis
-                      <TimeSelect
-                        label={`${day.day} Fenster ${i + 1} Ende`}
-                        value={range[1]}
-                        onChange={(q) =>
-                          update(
-                            d,
-                            ranges.map((r, j) => (j === i ? [r[0], q] : r)),
-                          )
-                        }
-                      />
-                      {!locked && (
-                        <button
-                          type="button"
-                          aria-label={`${day.day} Fenster ${i + 1} entfernen`}
-                          className="btn size-9 cursor-pointer rounded-full border border-ink/40 bg-panel text-sm text-ink hover:bg-paper"
-                          onClick={() =>
+                    ))}
+                  </div>
+                  <div aria-hidden="true" className="flex justify-between text-xs text-muted">
+                    <span>0</span>
+                    <span>6</span>
+                    <span>12</span>
+                    <span>18</span>
+                    <span>24</span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {ranges.map((range, i) => (
+                      <span key={i} className="inline-flex items-center gap-1.5">
+                        <TimeSelect
+                          label={`${day.day} Fenster ${i + 1} Beginn`}
+                          value={range[0]}
+                          onChange={(q) =>
                             update(
                               d,
-                              ranges.filter((_, j) => j !== i),
+                              ranges.map((r, j) => (j === i ? [q, r[1]] : r)),
                             )
                           }
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                  {!locked && ranges.length < day.ids.length && (
-                    <TextButton onClick={() => update(d, [...ranges, nextRange(ranges)])}>Zeitfenster hinzufügen</TextButton>
-                  )}
-                  {!locked && (
-                    <TextButton
-                      aria-label={`${day.day} auf alle Tage übertragen`}
-                      onClick={() => setEdited(week.map(() => ranges.map((r): Range => [r[0], r[1]])))}
-                    >
-                      Auf alle Tage übertragen
-                    </TextButton>
-                  )}
+                        />
+                        bis
+                        <TimeSelect
+                          label={`${day.day} Fenster ${i + 1} Ende`}
+                          value={range[1]}
+                          onChange={(q) =>
+                            update(
+                              d,
+                              ranges.map((r, j) => (j === i ? [r[0], q] : r)),
+                            )
+                          }
+                        />
+                        {!locked && (
+                          <button
+                            type="button"
+                            aria-label={`${day.day} Fenster ${i + 1} entfernen`}
+                            className="btn size-9 cursor-pointer rounded-full border border-ink/40 bg-panel text-sm text-ink hover:bg-paper"
+                            onClick={() =>
+                              update(
+                                d,
+                                ranges.filter((_, j) => j !== i),
+                              )
+                            }
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                    {!locked && ranges.length < day.ids.length && (
+                      <TextButton onClick={() => update(d, [...ranges, nextRange(ranges)])}>Zeitfenster hinzufügen</TextButton>
+                    )}
+                    {!locked && (
+                      <TextButton
+                        aria-label={`${day.day} auf alle Tage übertragen`}
+                        onClick={() => setEdited(week.map(() => ranges.map((r): Range => [r[0], r[1]])))}
+                      >
+                        Auf alle Tage übertragen
+                      </TextButton>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </fieldset>
-          );
-        })}
-      </Panel>
+              </fieldset>
+            );
+          })}
+        </Panel>
+      )}
 
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <QuietButton disabled={!edited || saving} onClick={() => setEdited(null)}>

@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { ToastProvider } from '../components/Toast.tsx';
+import { KEYS } from '../../../shared/keys.ts';
 import { daily, historyRoute, mockApi, programs, settings, state } from '../test/fixtures.ts';
 import { Control } from './Control.tsx';
 import { History } from './History.tsx';
@@ -303,4 +304,24 @@ it('values: shows unmapped Föhn readings under their register with their own na
     />,
   );
   expect(within(table('Föhn: sGlobal')).getByRole('row', { name: /relHumidity/ })).toHaveTextContent('relHumidity38,50 %');
+});
+
+it('overview: shows a dash, not zero, when a counter is missing', () => {
+  mockApi({ 'GET /api/history': historyRoute });
+  const { [KEYS.powerHeatingDay]: _gone, ...values } = state.values;
+  render(<Overview state={{ ...state, values }} />);
+  const today = screen.getByRole('heading', { name: 'Heute' }).closest('section') as HTMLElement;
+  expect(within(today).getByText('Wärme Heizen').nextElementSibling).toHaveTextContent('11,9 kWhaus – kWh Strom');
+  expect(within(today).getByText('Arbeitszahl').nextElementSibling).toHaveTextContent(/^–/);
+});
+
+it('programs: says why a program cannot be shown and still shows the others', async () => {
+  const broken = { label: 'Lüfterprogramm', days: [], error: 'Lüfterprogramm, Samstag: programFan_Sa_1 ist nicht darstellbar (22:00 bis 06:00).' };
+  mockApi({ 'GET /api/programs': { ...programs, source: 'foehn', readOnly: true, programs: { ...programs.programs, lueften: broken } } });
+  withToast(<Programs />);
+  await screen.findByRole('heading', { name: 'Zeitprogramme' });
+  expect(screen.getByText('Montag')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Lüfterprogramm' }));
+  expect(screen.getByText(/programFan_Sa_1 ist nicht darstellbar/)).toBeInTheDocument();
+  expect(screen.queryByText('Montag')).toBeNull();
 });

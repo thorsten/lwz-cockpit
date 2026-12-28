@@ -210,8 +210,9 @@ und n = 0…2 werden zu `ProgramDay`. Jedes Schaltpaar besteht aus zwei Werten, 
 `06:00` und `22:00` werden `[24, 88]` (Viertelstunden), zweimal `n.a.` ist kein Fenster. `ids` sind die drei
 Registernamen des Tages. Die Sammelregister (`Mo-Fr`, `Sa-So`, `Mo-So`) und `HC2` werden nicht gelesen.
 Zeiten außerhalb des Viertelstundenrasters werden nicht gerundet, und Fenster über Mitternacht (Beginn ≥ Ende) kann
-`Range` nicht darstellen: Das Programm gilt dann als nicht lesbar und der Dienst antwortet dafür mit 502, statt etwas
-Falsches zu zeigen. Dasselbe gilt, solange Föhn die Programme noch nicht gelesen hat.
+`Range` nicht darstellen: Das Programm gilt dann als nicht lesbar: Es kommt ohne Tage und mit dem Grund in `Program.error`,
+die Oberfläche zeigt den Grund statt der Tage. Die anderen Programme bleiben sichtbar. Dasselbe gilt, solange Föhn die
+Programme noch nicht gelesen hat. Sollwerte und Programme liest der Dienst bei Föhn mit jeder Abfrage neu.
 
 ## API und Oberfläche
 
@@ -223,14 +224,15 @@ Falsches zu zeigen. Dasselbe gilt, solange Föhn die Programme noch nicht gelese
 
 ## Fehlerfälle
 
-| Fall                                      | Verhalten                                                                           |
-| ----------------------------------------- | ----------------------------------------------------------------------------------- |
-| Föhn nicht erreichbar, Zeitlimit          | `state.ok = false`, „Föhn nicht erreichbar: …“, alte Werte bleiben mit Alter stehen |
-| Föhn läuft, Anlage getrennt (503)         | wie oben, Meldung nennt die getrennte Verbindung                                    |
-| Antwort nicht in erwarteter Form          | `FoehnError`, 502 bzw. fehlgeschlagene Abfrage                                      |
-| Keine zuordenbaren Messwerte              | fehlgeschlagene Abfrage mit eigener Meldung, wie heute beim ISG                     |
-| Schreibende Anfrage                       | 403                                                                                 |
-| `SOURCE` unbekannt oder `FOEHN_URL` fehlt | Dienst startet nicht, Meldung im Protokoll                                          |
+| Fall                                      | Verhalten                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| Föhn nicht erreichbar, Zeitlimit          | `state.ok = false`, „Föhn nicht erreichbar: …“, alte Werte bleiben mit Alter stehen   |
+| Föhn läuft, Anlage getrennt (503)         | wie oben, Meldung nennt die getrennte Verbindung                                      |
+| Föhn meldet „ok“, Werte älter als 15 min  | wie oben: Abfrage scheitert, nichts wird aufgezeichnet (`updated` der Statusregister) |
+| Antwort nicht in erwarteter Form          | `FoehnError`, 502 bzw. fehlgeschlagene Abfrage                                        |
+| Keine zuordenbaren Messwerte              | fehlgeschlagene Abfrage mit eigener Meldung, wie heute beim ISG                       |
+| Schreibende Anfrage                       | 403                                                                                   |
+| `SOURCE` unbekannt oder `FOEHN_URL` fehlt | Dienst startet nicht, Meldung im Protokoll                                            |
 
 ## Tests
 
