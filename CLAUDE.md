@@ -27,7 +27,8 @@ Entscheidungen, Abweichungen und offene Punkte für den Betreiber stehen mit Beg
 
 ## Regeln
 
-- Sprache in UI und Doku: Deutsch. Code, Bezeichner und Commits: Englisch.
+- Sprache in UI und Doku: Deutsch. Code, Bezeichner und Commits: Englisch. Ausnahme: `README.md` ist englisch, weil
+  sie die erste Seite auf GitHub ist.
 - Commits nach **Conventional Commits**: `<type>(<scope>): <description>`, Beschreibung im Imperativ, klein geschrieben, ohne Punkt.
   - Typen: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
   - Scopes: `api`, `isg`, `store`, `frontend`, `ui`, `e2e`, `docker`, `deploy`, `deps`
