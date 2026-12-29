@@ -4,70 +4,7 @@
 @import '@fontsource/barlow/latin-600.css';
 @import '@fontsource/barlow-semi-condensed/latin-500.css';
 @import '@fontsource/barlow-semi-condensed/latin-600.css';
-
-/* Farben wie in einem Hydraulikschema: Vorlauf rot, Rücklauf blau, Luft grün, alles andere Tusche auf Papier.
-   Dunkel = Blaupause. Die Werte stehen zweimal, weil "System" der Medienabfrage folgt und der Umschalter data-theme setzt. */
-:root {
-  color-scheme: light;
-  --paper: #eef2f5;
-  --panel: #ffffff;
-  --ink: #0f2233;
-  --muted: #4d5f6f;
-  --line: #c3ced8;
-  --flow: #d8343f;
-  --return: #2a6bd8;
-  --air: #0c8f7f;
-  --warn: #8f5d00;
-  --bad: #b3202b;
-  --grid: rgb(15 34 51 / 0.05);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --paper: #0a1620;
-    --panel: #101f2c;
-    --ink: #e4edf4;
-    --muted: #9bacbc;
-    --line: #2a3d50;
-    --flow: #ff6b6b;
-    --return: #6aa5ff;
-    --air: #3fd0b8;
-    --warn: #f0b542;
-    --bad: #ff9a9a;
-    --grid: rgb(228 237 244 / 0.04);
-  }
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --paper: #0a1620;
-  --panel: #101f2c;
-  --ink: #e4edf4;
-  --muted: #9bacbc;
-  --line: #2a3d50;
-  --flow: #ff6b6b;
-  --return: #6aa5ff;
-  --air: #3fd0b8;
-  --warn: #f0b542;
-  --bad: #ff9a9a;
-  --grid: rgb(228 237 244 / 0.04);
-}
-
-@theme inline {
-  --color-paper: var(--paper);
-  --color-panel: var(--panel);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-flow: var(--flow);
-  --color-return: var(--return);
-  --color-air: var(--air);
-  --color-warn: var(--warn);
-  --color-bad: var(--bad);
-  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Barlow Semi Condensed', 'Barlow', ui-sans-serif, system-ui, sans-serif;
-}
+@import '../../shared/colors.css';
 
 body {
   margin: 0;
