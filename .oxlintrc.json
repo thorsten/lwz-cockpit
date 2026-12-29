@@ -20,7 +20,7 @@
     "browser": true,
     "node": true
   },
-  "ignorePatterns": ["dist", "coverage", "e2e/.build", "e2e/.results", ".lighthouseci"],
+  "ignorePatterns": ["dist", "coverage", "e2e/.build", "e2e/.results", ".lighthouseci", "site-dist", "site/public/shots"],
   "overrides": [
     {
       "files": ["server/testing/**"],
