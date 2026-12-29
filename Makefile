@@ -75,9 +75,11 @@ e2e: node_modules ## Playwright (Desktop, Mobil, axe, Homepage) gegen den echten
 	$(MAKE) site
 	npx playwright test
 
-lighthouse: node_modules ## Lighthouse-Budget, LH_RUNS=3 wie in der CI
+lighthouse: node_modules ## Lighthouse-Budget für App und Homepage, LH_RUNS=3 wie in der CI
 	npx vite build --outDir ../e2e/.build --emptyOutDir
 	npx lhci autorun --collect.numberOfRuns=$(LH_RUNS)
+	$(MAKE) site
+	npx lhci autorun --config=lighthouserc.site.json --collect.numberOfRuns=$(LH_RUNS)
 
 commitlint: node_modules ## Commit-Nachrichten prüfen: MSG=<Datei> oder FROM=<sha> TO=<sha>
 	@if [ -n "$(MSG)" ]; then npx commitlint --edit "$(MSG)"; \

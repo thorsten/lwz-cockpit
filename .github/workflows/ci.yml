@@ -83,6 +83,7 @@ jobs:
           node-version: 26
           cache: npm
       - run: make install
+      - run: npx playwright install --with-deps chromium
       - run: make lighthouse LH_RUNS=3
       - uses: actions/upload-artifact@v4
         if: failure()
