@@ -1,0 +1,48 @@
+name: Plant report
+description: Tell us how LWZ Cockpit works on your heat pump
+title: 'Plant report: <model>'
+labels: ['plant report']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Please do not post passwords, tokens or addresses from your network.
+  - type: input
+    id: model
+    attributes:
+      label: Heat pump model
+      placeholder: e.g. LWZ 304 Trend, LWZ 404 SOL
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      placeholder: e.g. 05.09 (shown on the display or by Föhn)
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      options:
+        - ISG plus
+        - Föhn
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: LWZ Cockpit version
+      placeholder: e.g. 0.1.0
+  - type: textarea
+    id: works
+    attributes:
+      label: What works
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong or shows „–“
+      description: Compare with the display of the heat pump where you can.
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots (optional)
