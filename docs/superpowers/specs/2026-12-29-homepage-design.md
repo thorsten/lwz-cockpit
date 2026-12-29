@@ -1,6 +1,11 @@
 # Homepage auf GitHub Pages
 
-Stand: 29.12.2026. Status: Entwurf, vom Betreiber im Gespräch abgestimmt.
+Stand: 29.12.2026. Status: vom Betreiber freigegeben (Plan: `docs/superpowers/plans/2026-12-29-homepage.md`).
+
+Bei der Planung geändert: Screenshots als JPEG statt WebP (Playwright schreibt kein WebP); zehn statt sechzehn Bilder
+(vier Seiten am Desktop hell und dunkel, die Übersicht am Telefon hell und dunkel); die Logik des Umschalters liegt in
+`web/src/theme-core.ts` und ist dort mit Vitest geprüft, `site/theme.ts` ist ein Einstieg und mit Playwright geprüft;
+`shared/colors.css` enthält auch den Block `@theme inline`; die Hilfen für den Build stehen in `scripts/site-html.ts`.
 
 ## Ziel
 
