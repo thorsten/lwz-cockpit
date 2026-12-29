@@ -117,7 +117,8 @@ export const daily: DailyRow[] = [
       'waermepumpe.p_ww_tag': { first: 0, last: 3.9 },
     },
   },
-  { day: '2026-12-26', values: { 'waermepumpe.wm_heizen_tag': { first: 0, last: 0.1 } } },
+  // Die Anlage hat den Zähler am Abend zurückgesetzt: Es zählt der Stand davor
+  { day: '2026-12-26', values: { 'waermepumpe.wm_heizen_tag': { first: 17.5, last: 0.1, total: 22.1 } } },
 ];
 
 export const history = (keys: string[]): HistoryResponse => ({

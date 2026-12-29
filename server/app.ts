@@ -19,7 +19,7 @@ import type {
   StateResponse,
 } from '../shared/types.ts';
 import { SOURCE_FROM } from '../shared/types.ts';
-import { Store } from './db.ts';
+import { localDay, Store } from './db.ts';
 import { Foehn } from './foehn.ts';
 import { foehnSource } from './foehn-source.ts';
 import { HttpError, hostAllowed, json, readJson, serveStatic } from './http.ts';
@@ -70,7 +70,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   };
 }
 
-const localDay = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 // Was nicht bei jeder Abfrage gelesen wird, hat ein eigenes Alter

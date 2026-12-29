@@ -42,7 +42,7 @@ it('history: seven charts, a range switch and daily values with the work factor'
   render(<History />);
   expect(await screen.findAllByRole('img')).toHaveLength(7);
   const rows = within(await screen.findByRole('table')).getAllByRole('row');
-  expect(rows[1]).toHaveTextContent(/Sa\., 26\.12\..*0,1 kWh.*–$/);
+  expect(rows[1]).toHaveTextContent(/Sa\., 26\.12\.22,1 kWh.*–$/);
   expect(rows[2]).toHaveTextContent(/Fr\., 25\.12\.20,0 kWh8,5 kWh10,9 kWh0,0 kWh2,61/);
   const before = calls.length;
   await userEvent.click(screen.getByRole('button', { name: '7 Tage' }));

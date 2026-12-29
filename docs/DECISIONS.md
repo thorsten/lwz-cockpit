@@ -43,6 +43,14 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 
 ## Entscheidungen
 
+- **Tageswert ist der Stand vor dem Zurücksetzen, nicht der letzte des Tages.** Die LWZ setzt `WM … TAG` und
+  `P … TAG` nach ihrer eigenen Uhr zurück, und die ging am 28.12.2026 rund 42 Minuten vor: Der Sprung kam um 23:17:55,
+  von 22,066 auf 0,066 kWh. Der letzte Stand des Kalendertags war deshalb nur der Rest danach (0,1 statt 22 kWh).
+  `Store.record()` erkennt, dass ein Zähler fällt, und merkt sich den Stand davor als `total` des Tages, den der Sprung
+  abschließt: bis 12 Uhr der Vortag, danach derselbe Tag. So stimmt es auch, wenn die Uhr der Anlage nachgeht. Die
+  Tabelle zeigt `total`, für den laufenden Tag den letzten Stand. Tage vor dieser Änderung füllt der Schema-Schritt aus
+  den Rohdaten nach. Die Anlage nimmt beim Zurücksetzen nur die ganzen kWh heraus und zählt sie erst dann zur Summe;
+  der Tageswert enthält also bis zu 1 kWh Rest vom Vortag, wie an der Anlage selbst angezeigt.
 - **Releases von Hand angestoßen, in Actions veröffentlicht.** `make release VERSION=x.y.z` (`scripts/release.sh`)
   prüft, dass man auf `main` mit sauberem Arbeitsbaum steht und `CHANGELOG.md` einen Abschnitt für die Version hat,
   setzt die Version, committet, lässt `make check` laufen und setzt erst dann den Tag. Gepusht wird von Hand: Der Tag

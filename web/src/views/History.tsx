@@ -98,7 +98,8 @@ function Daily() {
         </thead>
         <tbody>
           {data.toReversed().map((row) => {
-            const v = (key: string): number => row.values[key]?.last ?? 0;
+            // Abgeschlossener Tag: Stand vor dem Zurücksetzen. Laufender Tag: der letzte Stand.
+            const v = (key: string): number => row.values[key]?.total ?? row.values[key]?.last ?? 0;
             const power = v(KEYS.powerHeatingDay) + v(KEYS.powerWaterDay);
             return (
               <tr key={row.day} className="border-b border-line last:border-0">

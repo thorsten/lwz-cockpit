@@ -83,7 +83,9 @@ export interface HistoryResponse {
 
 export interface DailyRow {
   day: string;
-  values: Record<string, { first: number; last: number }>;
+  /** first, last: erster und letzter Stand am Tag. total: Stand, bevor die Anlage den Zähler zurückgesetzt hat; fehlt,
+   *  solange der Tag noch läuft oder kein Zurücksetzen gesehen wurde. */
+  values: Record<string, { first: number; last: number; total?: number }>;
 }
 
 export type SettingsPage = 'heizen' | 'warmwasser' | 'lueften';
