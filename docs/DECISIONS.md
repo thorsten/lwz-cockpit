@@ -4,6 +4,9 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 
 ## Offen
 
+- **Homepage: einmal Pages einrichten.** In den Einstellungen des Repositorys Pages > Source „GitHub Actions“ wählen
+  und unter Environments > github-pages > Deployment branches and tags eine Regel für Tags `v*.*.*` ergänzen. Ohne die
+  Regel weist GitHub das Deployment zu einem Release-Tag ab; nur ein Start von Hand auf `main` ginge durch.
 - **Föhn ist an keiner Anlage erprobt, die Zuordnung auch nicht.** `server/foehn-map.ts` bildet die Register von Föhn
   (Firmware 4.39 und 5.39) auf die Schlüssel des ISG ab. Geprüft ist das am Quelltext von Föhn 0.2 und an dessen
   Registertabelle, nicht an einer Wärmepumpe. Vor dem Vertrauen: Übersicht mit der Anzeige an der Anlage vergleichen.

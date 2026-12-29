@@ -1,5 +1,7 @@
 # Veröffentlicht die Homepage (site/) auf GitHub Pages: bei jedem Versions-Tag und von Hand.
-# Einmalig in den Einstellungen des Repositorys: Pages > Source: GitHub Actions.
+# Einmalig in den Einstellungen des Repositorys: Pages > Source: GitHub Actions, und unter Environments > github-pages >
+# Deployment branches and tags die Regel für Tags „v*.*.*“ ergänzen. Sonst lässt GitHub nur main deployen, und der
+# Lauf zu einem Release-Tag scheitert am Schutz des Environments.
 name: Pages
 
 on:
