@@ -16,7 +16,10 @@ export function siteVersion(fromEnv: string | undefined, fallback: string): stri
   return version;
 }
 
-/** Ersetzt {{compose}} und {{version}}; der Text wird für HTML maskiert. */
+/** Ersetzt {{compose}} und {{version}}; der Text wird für HTML maskiert. Ersatz als Funktion, sonst liest replaceAll
+ *  $$, $& und $' im Text als Muster. */
 export function fillSite(html: string, data: SiteData): string {
-  return html.replaceAll('{{compose}}', escapeHtml(data.compose.trimEnd())).replaceAll('{{version}}', escapeHtml(data.version));
+  const compose = escapeHtml(data.compose.trimEnd());
+  const version = escapeHtml(data.version);
+  return html.replaceAll('{{compose}}', () => compose).replaceAll('{{version}}', () => version);
 }

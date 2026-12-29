@@ -30,6 +30,13 @@ describe('fillSite', () => {
     );
   });
 
+  it('keeps dollar signs as they are', () => {
+    // String.replaceAll liest $$, $& und $' im Ersatztext als Muster
+    expect(fillSite('<code>{{compose}}</code>', { compose: "command: echo $$HOME '$'x $&", version: '0.2.0' })).toBe(
+      '<code>command: echo $$HOME &#39;$&#39;x $&amp;</code>',
+    );
+  });
+
   it('leaves pages without placeholders alone', () => {
     expect(fillSite('<p>Impressum</p>', { compose: 'x', version: '0.2.0' })).toBe('<p>Impressum</p>');
   });
