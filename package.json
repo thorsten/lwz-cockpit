@@ -1,6 +1,6 @@
 {
   "name": "lwz-cockpit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Eigene Web-App für Stiebel Eltron LWZ 304 Trend mit ISG plus",
   "license": "MIT",
