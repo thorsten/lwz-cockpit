@@ -6,7 +6,7 @@ NODE := node --disable-warning=ExperimentalWarning
 # Läufe je Seite im Lighthouse-Budget; die CI nimmt 3
 LH_RUNS ?= 1
 
-.PHONY: help install hooks dev mock mock-foehn up down lint format fix typecheck precommit test coverage build site site-dev e2e lighthouse commitlint check release
+.PHONY: help install hooks dev mock mock-foehn samples up down lint format fix typecheck precommit test coverage build site site-dev e2e lighthouse commitlint check release
 
 help: ## Diese Übersicht
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-12s %s\n", $$1, $$2}'
@@ -29,6 +29,9 @@ mock: ## Nachgebautes ISG auf :8099
 
 mock-foehn: ## Nachgebautes Föhn auf :8580 (SOURCE=foehn FOEHN_URL=http://localhost:8580 make dev)
 	$(NODE) server/testing/run-mock-foehn.ts
+
+samples: ## Seiten des echten ISG roh nach var/samples/ mitschneiden, nur lesend (ISG_URL=http://…)
+	$(NODE) scripts/run-samples.ts
 
 up: ## Container wie auf dem NAS, http://localhost:8180
 	docker compose up --build -d

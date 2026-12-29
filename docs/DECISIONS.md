@@ -26,8 +26,10 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 - **Zeitprogramme mit mehreren Fenstern.** Die Anlage hatte am 26.12.2026 je ein Fenster pro Tag. Dass das ISG weitere
   Fenster als weitere Zahlenpaare in `values: [...]` ausliefert, ist angenommen, nicht gesehen.
 - **Fixtures sind selbst gebaut.** `server/testing/mock-isg.ts` bildet den Aufbau der echten Seiten nach (gelesen am
-  26.12.2026, ISG plus v12.1.2), ist aber kein Mitschnitt. Besser wären echte, gekürzte Antworten des ISG als Dateien;
-  dafür fehlt ein `make samples`, das sie holt.
+  26.12.2026, ISG plus v12.1.2), ist aber kein Mitschnitt. Besser sind echte, gekürzte Antworten des ISG als Dateien:
+  `make samples ISG_URL=http://…` holt die zwölf Seiten nur lesend und roh nach `var/samples/` (nicht im Repository).
+  Danach von Hand: kürzen, auf Persönliches prüfen (Seriennummer, MAC, Adressen), als Fixtures einchecken und
+  `mock-isg.ts` samt Parser-Tests darauf umstellen.
 - **Zugriff auf das Image.** Bei privatem Repository ist auch das Paket in der Registry privat. Entweder das Paket
   öffentlich stellen oder das NAS an `ghcr.io` anmelden.
 - **Pipelines sind ungelaufen.** `ci.yml` und `docker.yml` sind noch nie auf GitHub gelaufen, und sie sind ohne Blick in
@@ -112,7 +114,8 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
   keine Datenbank und kein PHP, die einen Container nötig machten.
 - **90 % Abdeckung, getrennt für Dienst und Oberfläche**, je ein Vitest-Lauf mit eigenem Gate (Zeilen, Anweisungen,
   Funktionen, Zweige). Ausgenommen: `server/main.ts`, `web/src/main.tsx`, `site/theme.ts` (Einstiege, mit Playwright
-  geprüft), `scripts/screenshots.ts` (steuert nur Playwright) und `server/testing/` (das nachgebaute ISG).
+  geprüft), `scripts/screenshots.ts` (steuert nur Playwright), `scripts/run-samples.ts` (Einstieg von `make samples`)
+  und `server/testing/` (das nachgebaute ISG).
 - **Homepage auf GitHub Pages, bei jedem Release.** `site/` ist eine eigene, statische Vite-Seite ohne React, englisch
   wie die README; `pages.yml` baut und veröffentlicht sie bei Tags `v*.*.*` und von Hand. So zeigt sie den Stand eines
   Releases, nicht unveröffentlichte Änderungen. Entwurf: `docs/superpowers/specs/2026-12-29-homepage-design.md`.
