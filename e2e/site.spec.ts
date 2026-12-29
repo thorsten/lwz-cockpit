@@ -65,6 +65,28 @@ test('loads only the screenshots of the current colour scheme', async ({ page })
   expect(shots).toContain('overview-light.jpg');
 });
 
+test('a phone gets the small screenshots, a desktop the large ones', async ({ browser, baseURL }) => {
+  for (const [viewport, deviceScaleFactor, small] of [
+    [{ width: 412, height: 839 }, 1.75, true],
+    [{ width: 1280, height: 800 }, 1, false],
+  ] as const) {
+    const context = await browser.newContext({ viewport, deviceScaleFactor, colorScheme: 'light', ...(baseURL ? { baseURL } : {}) });
+    const page = await context.newPage();
+    const shots: string[] = [];
+    page.on('request', (req) => {
+      if (req.url().includes('/shots/') && !req.url().includes('mobile')) shots.push(req.url().split('/shots/')[1] ?? '');
+    });
+    await page.goto('/');
+    await scrollThrough(page);
+    expect(shots.length, `${viewport.width}px`).toBe(4);
+    expect(
+      shots.every((s) => s.endsWith('-720.jpg')),
+      `${viewport.width}px: ${shots.join(', ')}`,
+    ).toBe(small);
+    await context.close();
+  }
+});
+
 test('loads nothing from other hosts', async ({ page, baseURL }) => {
   const foreign: string[] = [];
   page.on('request', (req) => {
@@ -95,9 +117,12 @@ test('footer leads to imprint and privacy and back', async ({ page }) => {
 test('the theme switch also switches the screenshots and is remembered', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  const hero = page.getByRole('figure', { name: /Overview/ });
-  await expect(hero.locator('img.shot-light')).toBeVisible();
-  await expect(hero.locator('img.shot-dark')).toBeHidden();
+  // Hero: <picture>, der Browser wählt das Bild; Kacheln: zwei Bilder, CSS blendet eins aus
+  const hero = page.getByRole('figure', { name: /Overview/ }).locator('img');
+  const heroSrc = (): Promise<string> => hero.evaluate((el: HTMLImageElement) => el.currentSrc);
+  const tile = page.getByRole('figure').filter({ hasText: 'History.' });
+  await expect.poll(heroSrc).toContain('overview-light.jpg');
+  await expect(tile.locator('img.shot-light')).toBeVisible();
   const toggle = page.getByRole('button', { name: /^Colour scheme/ });
   await expect(toggle).toHaveAccessibleName('Colour scheme: System');
   await toggle.click();
@@ -105,11 +130,16 @@ test('the theme switch also switches the screenshots and is remembered', async (
   await toggle.click();
   await expect(toggle).toHaveAccessibleName('Colour scheme: Dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(hero.locator('img.shot-dark')).toBeVisible();
-  await expect(hero.locator('img.shot-light')).toBeHidden();
+  await expect.poll(heroSrc).toContain('overview-dark.jpg');
+  await expect(tile.locator('img.shot-dark')).toBeVisible();
+  await expect(tile.locator('img.shot-light')).toBeHidden();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(hero.locator('img.shot-dark')).toBeVisible();
+  await expect.poll(heroSrc).toContain('overview-dark.jpg');
+  // Zurück auf System: Das System ist hell, also wieder das helle Bild
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName('Colour scheme: System');
+  await expect.poll(heroSrc).toContain('overview-light.jpg');
 });
 
 test('works without JavaScript', async ({ browser, baseURL }) => {

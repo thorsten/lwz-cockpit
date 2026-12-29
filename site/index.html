@@ -60,26 +60,27 @@
           </div>
         </div>
         <figure class="m-0" aria-label="Overview: the plant as a schematic with live values">
-          <div class="shot">
+          <!-- Hero: <picture> statt zweier Bilder, damit der Browser sofort nur das passende lädt (LCP).
+               Den Umschalter bildet site/theme.ts über das media-Attribut der Source ab. -->
+          <picture class="shot block">
+            <source
+              data-dark
+              media="(prefers-color-scheme: dark)"
+              srcset="/shots/overview-dark-720.jpg 720w, /shots/overview-dark.jpg 1280w"
+              sizes="(min-width: 1024px) 58vw, calc(100vw - 2rem)"
+              width="1280"
+              height="800"
+            />
             <img
-              class="shot-light"
               src="/shots/overview-light.jpg"
+              srcset="/shots/overview-light-720.jpg 720w, /shots/overview-light.jpg 1280w"
+              sizes="(min-width: 1024px) 58vw, calc(100vw - 2rem)"
               width="1280"
               height="800"
-              loading="lazy"
               fetchpriority="high"
-              alt="Overview page in light mode: air, heat pump, heating and hot water with live values"
+              alt="Overview page: air, heat pump, heating and hot water with live values"
             />
-            <img
-              class="shot-dark"
-              src="/shots/overview-dark.jpg"
-              width="1280"
-              height="800"
-              loading="lazy"
-              fetchpriority="high"
-              alt="Overview page in dark mode: air, heat pump, heating and hot water with live values"
-            />
-          </div>
+          </picture>
           <figcaption class="mt-2 text-sm text-muted">Example data from a simulated plant.</figcaption>
         </figure>
       </section>
@@ -92,6 +93,8 @@
               <img
                 class="shot-light"
                 src="/shots/history-light.jpg"
+                srcset="/shots/history-light-720.jpg 720w, /shots/history-light.jpg 1280w"
+                sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                 width="1280"
                 height="800"
                 loading="lazy"
@@ -100,6 +103,8 @@
               <img
                 class="shot-dark"
                 src="/shots/history-dark.jpg"
+                srcset="/shots/history-dark-720.jpg 720w, /shots/history-dark.jpg 1280w"
+                sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                 width="1280"
                 height="800"
                 loading="lazy"
@@ -116,6 +121,8 @@
               <img
                 class="shot-light"
                 src="/shots/control-light.jpg"
+                srcset="/shots/control-light-720.jpg 720w, /shots/control-light.jpg 1280w"
+                sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                 width="1280"
                 height="800"
                 loading="lazy"
@@ -124,6 +131,8 @@
               <img
                 class="shot-dark"
                 src="/shots/control-dark.jpg"
+                srcset="/shots/control-dark-720.jpg 720w, /shots/control-dark.jpg 1280w"
+                sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                 width="1280"
                 height="800"
                 loading="lazy"
@@ -140,6 +149,8 @@
               <img
                 class="shot-light"
                 src="/shots/programs-light.jpg"
+                srcset="/shots/programs-light-720.jpg 720w, /shots/programs-light.jpg 1280w"
+                sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                 width="1280"
                 height="800"
                 loading="lazy"
@@ -148,6 +159,8 @@
               <img
                 class="shot-dark"
                 src="/shots/programs-dark.jpg"
+                srcset="/shots/programs-dark-720.jpg 720w, /shots/programs-dark.jpg 1280w"
+                sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                 width="1280"
                 height="800"
                 loading="lazy"
