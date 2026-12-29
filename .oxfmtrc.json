@@ -11,5 +11,5 @@
   "arrowParens": "always",
   "bracketSameLine": false,
   "bracketSpacing": true,
-  "ignorePatterns": ["package-lock.json", "dist", "coverage", "e2e/.build", "e2e/.results", ".lighthouseci"]
+  "ignorePatterns": ["package-lock.json", "server/testing/fixtures", "dist", "coverage", "e2e/.build", "e2e/.results", ".lighthouseci"]
 }

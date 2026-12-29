@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   buildProgramPayload,
@@ -25,6 +27,12 @@ beforeAll(async () => {
 });
 afterAll(() => mock.close());
 
+// Mitschnitt eines echten ISG plus v12.1.2 (LWZ 304 Trend, 29.12.2026), gekürzt mit make fixtures
+const fixture = (name: string): string => readFileSync(join(import.meta.dirname, 'testing/fixtures/isg', `${name}.html`), 'utf8');
+const rows = (page: string): string[] =>
+  parseSettings(fixture(`settings-${page}`)).map((s) => `${s.id} ${s.label}: ${s.value} ${s.unit} (${s.min}–${s.max}, ${s.step})`);
+const numbered = (first: number): string[] => Array.from({ length: 21 }, (_, i) => `val${first + i}`);
+
 describe('helpers', () => {
   it('strips tags and decodes entities', () => {
     expect(text('<p>R&Uuml;CKLAUF&nbsp;<b>ist</b></p><p>ok &unknown;</p>')).toBe('RÜCKLAUF ist ok &unknown;');
@@ -47,11 +55,17 @@ describe('pages', () => {
   it('reads info tables with groups, values and flags', async () => {
     const entries = parseInfoPage(await isg.get('?s=1,0'), 'anlage');
     const by = Object.fromEntries(entries.map((e) => [e.key, e]));
-    expect(by['anlage.aussentemperatur']).toMatchObject({ value: -1.8, unit: '°C', group: 'HEIZEN', raw: '-1,8°C' });
-    expect(by['anlage.ruecklauftemp']?.value).toBe(38.7);
+    expect(by['anlage.aussentemperatur']).toMatchObject({ value: 7.6, unit: '°C', group: 'HEIZEN', raw: '7,6°C' });
+    expect(by['anlage.ruecklauftemp']?.value).toBe(25.4);
     expect(by['anlage.emi_ok']?.flag).toBe(true);
-    const status = parseInfoPage(await isg.get('?s=2,0'), 'status');
-    expect(status.filter((e) => e.flag).map((e) => e.label)).toEqual(['EVU-SPERRE', 'SCHALTPROGRAMM AKTIV', 'VERDICHTER', 'HEIZEN', 'HEIZKREISPUMPE']);
+    const flags = async (): Promise<string[]> =>
+      parseInfoPage(await isg.get('?s=2,0'), 'status')
+        .filter((e) => e.flag)
+        .map((e) => e.label);
+    expect(await flags()).toEqual(['EVU-SPERRE', 'SCHALTPROGRAMM AKTIV', 'HEIZKREISPUMPE']);
+    mock.compressor = true;
+    expect(await flags()).toEqual(['EVU-SPERRE', 'SCHALTPROGRAMM AKTIV', 'VERDICHTER', 'HEIZEN', 'HEIZKREISPUMPE']);
+    mock.compressor = false;
   });
 
   it('treats empty cells and "off" symbols as flags and skips rows without label', () => {
@@ -67,7 +81,7 @@ describe('pages', () => {
     const start = parseStart(await isg.get('?s=0'));
     expect(start.mode).toEqual({ value: 11, label: 'AUTOMATIK' });
     expect(start.modes).toHaveLength(7);
-    expect(start.energyManagement).toMatchObject({ lastContact: '26.12.2026 14:54', active: true });
+    expect(start.energyManagement).toMatchObject({ lastContact: '29.12.2026 08:22', active: true });
     expect(start.system).toEqual({ text: 'Ihr System arbeitet korrekt. Keine Fehler', ok: true });
   });
 
@@ -105,6 +119,148 @@ describe('pages', () => {
       { day: 'Dienstag', ids: ['b'], ranges: [] },
     ]);
     expect(parseProgram(Array.from({ length: 8 }, () => '.slider({ ids: ["x"] isChange').join(' '))[7]?.day).toBe('Tag 8');
+  });
+});
+
+describe('captured pages', () => {
+  it('reads every value of the plant page', () => {
+    const entries = parseInfoPage(fixture('anlage'), 'anlage');
+    expect(entries.map((e) => `${e.group}: ${e.label} = ${e.raw ?? e.flag}`)).toEqual([
+      'RAUMTEMPERATUR: RAUMISTTEMP. HK1 = 20,0°C',
+      'RAUMTEMPERATUR: RAUMSOLLTEMP. HK1 = 20,0°C',
+      'RAUMTEMPERATUR: RAUMFEUCHTE HK1 = 0,0%',
+      'RAUMTEMPERATUR: RAUMISTTEMP. HK2 = 21,0°C',
+      'RAUMTEMPERATUR: RAUMSOLLTEMP. HK2 = 21,0°C',
+      'RAUMTEMPERATUR: RAUMFEUCHTE HK2 = 0,0%',
+      'HEIZEN: AUSSENTEMPERATUR = 7,6°C',
+      'HEIZEN: ISTWERT HK1 = 25,5°C',
+      'HEIZEN: SOLLWERT HK1 = 27,7°C',
+      'HEIZEN: ISTWERT HK2 = 25,5°C',
+      'HEIZEN: SOLLWERT HK2 = 29,0°C',
+      'HEIZEN: VORLAUFTEMP. = 25,9°C',
+      'HEIZEN: RÜCKLAUFTEMP. = 25,4°C',
+      'HEIZEN: DRUCK HEIZKREIS = 1,7bar',
+      'HEIZEN: VOLUMENSTROM = 14,6l/min',
+      'WARMWASSER: WW-ISTTEMP. = 45,5°C',
+      'WARMWASSER: WW-SOLLTEMP. = 45,0°C',
+      'LÜFTEN: ZULUFT IST LÜFTERDREHZAHL = 40Hz',
+      'LÜFTEN: ZULUFT SOLL VOLUMENSTROM = 162m³/h',
+      'LÜFTEN: ABLUFT IST LÜFTERDREHZAHL = 33Hz',
+      'LÜFTEN: ABLUFT SOLL VOLUMENSTROM = 162m³/h',
+      'WÄRMEERZEUGER: HEIZSTUFE = 0',
+      'ENERGIEMANAGEMENT: EMI-OK = true',
+    ]);
+  });
+
+  it('reads counters, process values and the idle status', () => {
+    const pump = Object.fromEntries(parseInfoPage(fixture('waermepumpe'), 'waermepumpe').map((e) => [e.key, e]));
+    expect(Object.keys(pump)).toHaveLength(23);
+    expect(pump['waermepumpe.wm_heizen_tag']).toMatchObject({ value: 9.292, unit: 'kWh', group: 'WÄRMEMENGE' });
+    expect(pump['waermepumpe.wm_heizen_summe']).toMatchObject({ value: 54.455, unit: 'MWh' });
+    expect(pump['waermepumpe.p_ww_summe']).toMatchObject({ value: 15.411, unit: 'MWh', group: 'LEISTUNGSAUFNAHME' });
+    expect(pump['waermepumpe.verdichter_heizen']).toMatchObject({ value: 11280, unit: 'h', group: 'LAUFZEITEN' });
+    expect(pump['waermepumpe.hochdruck']).toMatchObject({ value: 10.26, unit: 'bar' });
+
+    const expert = Object.fromEntries(parseInfoPage(fixture('fachmann'), 'fachmann').map((e) => [e.key, e]));
+    expect(Object.keys(expert)).toHaveLength(26);
+    expect(expert['fachmann.luefter_prz']).toMatchObject({ value: 0, unit: '%' });
+    expect(expert['fachmann.ueberh_verd_ist']).toMatchObject({ value: 12.6, unit: 'K', group: 'ANALYSE' });
+    expect(expert['fachmann.p_faktor']).toMatchObject({ value: 10, unit: '' });
+    expect(expert['fachmann.hd_waechter']?.flag).toBe(true);
+
+    expect(parseInfoPage(fixture('status'), 'status').map((e) => [e.key, e.group, e.flag])).toEqual([
+      ['status.evu_sperre', 'ANLAGENSTATUS', true],
+      ['status.schaltprogramm_aktiv', 'BETRIEBSSTATUS', true],
+      ['status.heizkreispumpe', 'BETRIEBSSTATUS', true],
+    ]);
+  });
+
+  it('reads the start page and the empty error list', () => {
+    expect(parseStart(fixture('start'))).toEqual({
+      mode: { value: 11, label: 'AUTOMATIK' },
+      modes: [
+        { value: 11, label: 'AUTOMATIK' },
+        { value: 1, label: 'BEREITSCHAFT' },
+        { value: 3, label: 'TAGBETRIEB' },
+        { value: 4, label: 'ABSENKBETRIEB' },
+        { value: 5, label: 'WARMWASSER' },
+        { value: 14, label: 'HANDBETRIEB' },
+        { value: 0, label: 'NOTBETRIEB' },
+      ],
+      energyManagement: {
+        text: 'Letzter Kontakt mit Sunny Home Manager: 29.12.2026 | 08:22 EMI aktiv Keine Fehler',
+        lastContact: '29.12.2026 08:22',
+        active: true,
+      },
+      system: { text: 'Ihr System arbeitet korrekt. Keine Fehler', ok: true },
+    });
+    expect(parseErrors(fixture('fehler'))).toEqual([]);
+  });
+
+  it('reads all settings with their limits', () => {
+    expect(rows('heizen')).toEqual([
+      'val5 RAUMTEMP. TAG: 20 °C (10–30, 0.1)',
+      'val7 RAUMTEMP. NACHT: 21 °C (10–30, 0.1)',
+      'val58 RAUMTEMP. BEREITSCHAFT: 10 °C (10–30, 0.1)',
+      'val54 HEIZKREISSOLL HAND: 32 °C (10–65, 0.5)',
+    ]);
+    expect(rows('warmwasser')).toEqual([
+      'val17 WW SOLL TAG: 45 °C (10–55, 0.5)',
+      'val161 WW SOLL NACHT: 45 °C (10–55, 0.5)',
+      'val102 WW SOLL BEREITSCHAFT: 10 °C (10–55, 0.5)',
+      'val101 WW SOLL HANDBETRIEB: 44 °C (10–55, 0.5)',
+    ]);
+    expect(rows('lueften')).toEqual([
+      'val82 STUFE-TAG: 2  (0–3, 1)',
+      'val83 STUFE-NACHT: 1  (0–3, 1)',
+      'val84 STUFE-BEREITSCHAFT: 0  (0–3, 1)',
+      'val85 STUFE-PARTY: 3  (0–3, 1)',
+      'val188 STUFE-HAND: 1  (0–3, 1)',
+    ]);
+  });
+
+  it('reads the three weekly programs with their field numbers', () => {
+    const fields = (name: string): string[] => parseProgram(fixture(`program-${name}`)).flatMap((d) => d.ids);
+    expect(fields('heizen')).toEqual(numbered(238));
+    expect(fields('warmwasser')).toEqual(numbered(298));
+    expect(fields('lueften')).toEqual(numbered(328));
+    expect(parseProgram(fixture('program-heizen')).map((d) => [d.day, d.ranges])).toEqual(
+      ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'].map((day) => [day, [[0, 96]]]),
+    );
+    // Mittwoch läuft bis Mitternacht, die anderen Tage bis 22:00
+    expect(parseProgram(fixture('program-warmwasser')).map((d) => d.ranges[0])).toEqual([16, 16, 16, 16, 16, 16, 16].map((a, i) => [a, i === 2 ? 96 : 88]));
+    expect(parseProgram(fixture('program-lueften')).every((d) => d.ranges.length === 1 && d.ranges[0]![0] === 24 && d.ranges[0]![1] === 88)).toBe(true);
+  });
+});
+
+describe('mock', () => {
+  it('serves the captured pages unchanged until something is saved', async () => {
+    mock.reset();
+    expect(await isg.get('?s=0')).toBe(fixture('start'));
+    expect(await isg.get('?s=1,0')).toBe(fixture('anlage'));
+    expect(await isg.get('?s=2,0')).toBe(fixture('status'));
+    expect(await isg.get('?s=2,2')).toBe(fixture('fehler'));
+    expect(await isg.get('?s=4,1')).toBe(fixture('settings-warmwasser'));
+    expect(await isg.get('?s=3,2')).toBe(fixture('program-lueften'));
+  });
+
+  it('shows what save.php changed', async () => {
+    await isg.save([
+      { name: 'val39', value: '5' },
+      { name: 'val17', value: '46,5' },
+      { name: 'val328', value: '20;32' },
+      { name: 'val329', value: '72;88' },
+    ]);
+    expect(parseStart(await isg.get('?s=0')).mode).toEqual({ value: 5, label: 'WARMWASSER' });
+    expect(parseSettings(await isg.get('?s=4,1'))[0]).toMatchObject({ id: 'val17', value: 46.5 });
+    expect(parseInfoPage(await isg.get('?s=1,0'), 'anlage').find((e) => e.label === 'WW-SOLLTEMP.')?.raw).toBe('46,5°C');
+    expect(parseProgram(await isg.get('?s=3,2'))[0]?.ranges).toEqual([
+      [20, 32],
+      [72, 88],
+    ]);
+    mock.errorRow = 'HD-Störung';
+    expect(parseErrors(await isg.get('?s=2,2'))).toEqual([['1', 'HD-Störung', '26.12.26']]);
+    mock.reset();
   });
 });
 

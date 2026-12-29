@@ -1,0 +1,350 @@
+<html><body>
+<form id="werte" action="#" onsubmit="saveValues(this);return false;"><div id="content">
+    <div id="SliderBilderHilfe" class="span-24 curpoi round slider">
+  <div class="SliderBoxHeadline round-top">
+    <h2>Hilfe</h2>
+  </div>
+  <div class="SliderBoxBilder">
+    <img src="./pics/slider/hilfe/move_slider_pointer.gif" />
+    <img src="./pics/slider/hilfe/move_group_pointer.gif" />
+    <img src="./pics/slider/hilfe/delete_group_pointer.gif" />
+  </div>
+</div>
+
+<div class="span-24 slider round">
+  <div id="240" class="SliderBoxHeadline round-top">
+    <h2 class="curdef" style="text-align:center;padding:5px; color:white;">Montag</h2>
+  </div>
+  <div>
+    <div id="slider240" style="margin:15px 25px 0;"></div>
+    <img src="./pics/slider/zeitleiste.gif" width="901" style="margin:-6px 0 3px 23px" />
+  </div>
+    <input id="val238" type="hidden" value="0;0" name="val238">
+    <input id="val239" type="hidden" value="0;0" name="val239">
+    <input id="val240" type="hidden" value="0;0" name="val240">
+  </div>
+
+<script type="text/javascript">
+$(function(){
+  $( "#slider240" ).slider({
+    range: true,
+    min: 0,
+    max: 96,
+    values: [0,96],
+    
+    ranges: true,
+    pushSlider: true,
+    slideGroup: true,
+    dblchange: true,
+    ids: ["val238","val239","val240"],
+    puffer: [0,96],
+    defaultValue: 128,
+    
+    isChange: function( values ){
+	valueChanged = true;
+      if( $("#"+this.id.replace("slider","")).hasClass("SliderBoxHeadline-active" ) ){
+        var self = this;
+        $("div.SliderBoxHeadline-active").each(function(){
+          if( self.id != "slider"+this.id ){
+            $( "#slider"+this.id ).slider( "resetSlider", $(self).slider("values") );
+          }
+        });
+      }
+    }
+    
+  });
+});
+</script>
+<div class="span-24 slider round">
+  <div id="243" class="SliderBoxHeadline round-top">
+    <h2 class="curdef" style="text-align:center;padding:5px; color:white;">Dienstag</h2>
+  </div>
+  <div>
+    <div id="slider243" style="margin:15px 25px 0;"></div>
+    <img src="./pics/slider/zeitleiste.gif" width="901" style="margin:-6px 0 3px 23px" />
+  </div>
+    <input id="val241" type="hidden" value="0;0" name="val241">
+    <input id="val242" type="hidden" value="0;0" name="val242">
+    <input id="val243" type="hidden" value="0;0" name="val243">
+  </div>
+
+<script type="text/javascript">
+$(function(){
+  $( "#slider243" ).slider({
+    range: true,
+    min: 0,
+    max: 96,
+    values: [0,96],
+    
+    ranges: true,
+    pushSlider: true,
+    slideGroup: true,
+    dblchange: true,
+    ids: ["val241","val242","val243"],
+    puffer: [0,96],
+    defaultValue: 128,
+    
+    isChange: function( values ){
+	valueChanged = true;
+      if( $("#"+this.id.replace("slider","")).hasClass("SliderBoxHeadline-active" ) ){
+        var self = this;
+        $("div.SliderBoxHeadline-active").each(function(){
+          if( self.id != "slider"+this.id ){
+            $( "#slider"+this.id ).slider( "resetSlider", $(self).slider("values") );
+          }
+        });
+      }
+    }
+    
+  });
+});
+</script>
+<div class="span-24 slider round">
+  <div id="246" class="SliderBoxHeadline round-top">
+    <h2 class="curdef" style="text-align:center;padding:5px; color:white;">Mittwoch</h2>
+  </div>
+  <div>
+    <div id="slider246" style="margin:15px 25px 0;"></div>
+    <img src="./pics/slider/zeitleiste.gif" width="901" style="margin:-6px 0 3px 23px" />
+  </div>
+    <input id="val244" type="hidden" value="0;0" name="val244">
+    <input id="val245" type="hidden" value="0;0" name="val245">
+    <input id="val246" type="hidden" value="0;0" name="val246">
+  </div>
+
+<script type="text/javascript">
+$(function(){
+  $( "#slider246" ).slider({
+    range: true,
+    min: 0,
+    max: 96,
+    values: [0,96],
+    
+    ranges: true,
+    pushSlider: true,
+    slideGroup: true,
+    dblchange: true,
+    ids: ["val244","val245","val246"],
+    puffer: [0,96],
+    defaultValue: 128,
+    
+    isChange: function( values ){
+	valueChanged = true;
+      if( $("#"+this.id.replace("slider","")).hasClass("SliderBoxHeadline-active" ) ){
+        var self = this;
+        $("div.SliderBoxHeadline-active").each(function(){
+          if( self.id != "slider"+this.id ){
+            $( "#slider"+this.id ).slider( "resetSlider", $(self).slider("values") );
+          }
+        });
+      }
+    }
+    
+  });
+});
+</script>
+<div class="span-24 slider round">
+  <div id="249" class="SliderBoxHeadline round-top">
+    <h2 class="curdef" style="text-align:center;padding:5px; color:white;">Donnerstag</h2>
+  </div>
+  <div>
+    <div id="slider249" style="margin:15px 25px 0;"></div>
+    <img src="./pics/slider/zeitleiste.gif" width="901" style="margin:-6px 0 3px 23px" />
+  </div>
+    <input id="val247" type="hidden" value="0;0" name="val247">
+    <input id="val248" type="hidden" value="0;0" name="val248">
+    <input id="val249" type="hidden" value="0;0" name="val249">
+  </div>
+
+<script type="text/javascript">
+$(function(){
+  $( "#slider249" ).slider({
+    range: true,
+    min: 0,
+    max: 96,
+    values: [0,96],
+    
+    ranges: true,
+    pushSlider: true,
+    slideGroup: true,
+    dblchange: true,
+    ids: ["val247","val248","val249"],
+    puffer: [0,96],
+    defaultValue: 128,
+    
+    isChange: function( values ){
+	valueChanged = true;
+      if( $("#"+this.id.replace("slider","")).hasClass("SliderBoxHeadline-active" ) ){
+        var self = this;
+        $("div.SliderBoxHeadline-active").each(function(){
+          if( self.id != "slider"+this.id ){
+            $( "#slider"+this.id ).slider( "resetSlider", $(self).slider("values") );
+          }
+        });
+      }
+    }
+    
+  });
+});
+</script>
+<div class="span-24 slider round">
+  <div id="252" class="SliderBoxHeadline round-top">
+    <h2 class="curdef" style="text-align:center;padding:5px; color:white;">Freitag</h2>
+  </div>
+  <div>
+    <div id="slider252" style="margin:15px 25px 0;"></div>
+    <img src="./pics/slider/zeitleiste.gif" width="901" style="margin:-6px 0 3px 23px" />
+  </div>
+    <input id="val250" type="hidden" value="0;0" name="val250">
+    <input id="val251" type="hidden" value="0;0" name="val251">
+    <input id="val252" type="hidden" value="0;0" name="val252">
+  </div>
+
+<script type="text/javascript">
+$(function(){
+  $( "#slider252" ).slider({
+    range: true,
+    min: 0,
+    max: 96,
+    values: [0,96],
+    
+    ranges: true,
+    pushSlider: true,
+    slideGroup: true,
+    dblchange: true,
+    ids: ["val250","val251","val252"],
+    puffer: [0,96],
+    defaultValue: 128,
+    
+    isChange: function( values ){
+	valueChanged = true;
+      if( $("#"+this.id.replace("slider","")).hasClass("SliderBoxHeadline-active" ) ){
+        var self = this;
+        $("div.SliderBoxHeadline-active").each(function(){
+          if( self.id != "slider"+this.id ){
+            $( "#slider"+this.id ).slider( "resetSlider", $(self).slider("values") );
+          }
+        });
+      }
+    }
+    
+  });
+});
+</script>
+<div class="span-24 slider round">
+  <div id="255" class="SliderBoxHeadline round-top">
+    <h2 class="curdef" style="text-align:center;padding:5px; color:white;">Samstag</h2>
+  </div>
+  <div>
+    <div id="slider255" style="margin:15px 25px 0;"></div>
+    <img src="./pics/slider/zeitleiste.gif" width="901" style="margin:-6px 0 3px 23px" />
+  </div>
+    <input id="val253" type="hidden" value="0;0" name="val253">
+    <input id="val254" type="hidden" value="0;0" name="val254">
+    <input id="val255" type="hidden" value="0;0" name="val255">
+  </div>
+
+<script type="text/javascript">
+$(function(){
+  $( "#slider255" ).slider({
+    range: true,
+    min: 0,
+    max: 96,
+    values: [0,96],
+    
+    ranges: true,
+    pushSlider: true,
+    slideGroup: true,
+    dblchange: true,
+    ids: ["val253","val254","val255"],
+    puffer: [0,96],
+    defaultValue: 128,
+    
+    isChange: function( values ){
+	valueChanged = true;
+      if( $("#"+this.id.replace("slider","")).hasClass("SliderBoxHeadline-active" ) ){
+        var self = this;
+        $("div.SliderBoxHeadline-active").each(function(){
+          if( self.id != "slider"+this.id ){
+            $( "#slider"+this.id ).slider( "resetSlider", $(self).slider("values") );
+          }
+        });
+      }
+    }
+    
+  });
+});
+</script>
+<div class="span-24 slider round">
+  <div id="258" class="SliderBoxHeadline round-top">
+    <h2 class="curdef" style="text-align:center;padding:5px; color:white;">Sonntag</h2>
+  </div>
+  <div>
+    <div id="slider258" style="margin:15px 25px 0;"></div>
+    <img src="./pics/slider/zeitleiste.gif" width="901" style="margin:-6px 0 3px 23px" />
+  </div>
+    <input id="val256" type="hidden" value="0;0" name="val256">
+    <input id="val257" type="hidden" value="0;0" name="val257">
+    <input id="val258" type="hidden" value="0;0" name="val258">
+  </div>
+
+<script type="text/javascript">
+$(function(){
+  $( "#slider258" ).slider({
+    range: true,
+    min: 0,
+    max: 96,
+    values: [0,96],
+    
+    ranges: true,
+    pushSlider: true,
+    slideGroup: true,
+    dblchange: true,
+    ids: ["val256","val257","val258"],
+    puffer: [0,96],
+    defaultValue: 128,
+    
+    isChange: function( values ){
+	valueChanged = true;
+      if( $("#"+this.id.replace("slider","")).hasClass("SliderBoxHeadline-active" ) ){
+        var self = this;
+        $("div.SliderBoxHeadline-active").each(function(){
+          if( self.id != "slider"+this.id ){
+            $( "#slider"+this.id ).slider( "resetSlider", $(self).slider("values") );
+          }
+        });
+      }
+    }
+    
+  });
+});
+</script>
+
+<script type="text/javascript">
+  $("#SliderBilderHilfe").click(function(){
+    var i = $("#SliderBilderHilfe div.SliderBoxBilder");
+    if( i.css("display") == "none" )
+      i.css("display","block");
+    else
+      i.css("display","none");
+  });
+</script>
+
+<script type="text/javascript">
+  var ui_slider_actives = new Array;
+  $("div.SliderBoxHeadline").click(function(){
+    if( $(this).hasClass("SliderBoxHeadline-active") ){
+      $(this).removeClass("SliderBoxHeadline-active");
+    }else{
+      $(this).addClass("SliderBoxHeadline-active");
+    }
+  });
+</script>
+
+<div class="span-24 last">
+  <div class="span-4 right">
+    <div class="button left"  onclick="document.forms['werte'].onsubmit();"><div class="bg_r">&nbsp;</div><a>Speichern</a></div>  </div>
+</div>
+<div class="span-24 last"><p></p></div>    </div>  </form>
+<p style="margin-top:8px" class="right" id="versionsNummer">v12.1.2</p>
+</body></html>

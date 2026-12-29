@@ -61,7 +61,9 @@ Entscheidungen, Abweichungen und offene Punkte für den Betreiber stehen mit Beg
   Methode für `PUT /registers`, `POST /refresh` oder `GET /raw`. Tests und Agenten sprechen nur mit
   `server/testing/mock-foehn.ts` (`make mock-foehn`), nie mit einem Föhn an einer echten Anlage.
 - Externe HTTP-Calls (das ISG, Föhn) in Tests immer mocken, über `server/testing/mock-isg.ts` bzw.
-  `server/testing/mock-foehn.ts`. Fixtures stammen aus echten, gekürzten Antworten; selbst gebaute Beispiele sind als solche gekennzeichnet (derzeit alle, siehe `docs/DECISIONS.md`).
+  `server/testing/mock-foehn.ts`. Fixtures stammen aus echten, gekürzten Antworten; selbst gebaute Beispiele sind als solche gekennzeichnet.
+  Die Seiten des ISG in `server/testing/fixtures/isg/` sind Mitschnitte (`make samples`, dann `make fixtures`); selbst
+  gebaut sind der Föhn-Nachbau und, was der Mitschnitt nicht enthält (siehe `docs/DECISIONS.md`).
 - Ändert sich, was die Parser lesen, gehören Parser, `mock-isg.ts` und die Tests in denselben Commit. Dasselbe gilt für
   `foehn-map.ts` und `mock-foehn.ts`.
 - Keine Daten erfinden. Fehlt ein Wert, zeigt die Oberfläche „–“. Berechnete Werte heißen auch auf der Seite so

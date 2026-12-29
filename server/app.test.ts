@@ -46,7 +46,7 @@ afterEach(async () => {
   mock.down = false;
   mock.failing = [];
   mock.errorRow = '';
-  mock.compressor = true;
+  mock.compressor = false;
 });
 afterAll(async () => {
   await mock.close();
@@ -100,13 +100,15 @@ describe('state', () => {
     expect(state.error).toMatch(/ISG nicht erreichbar: ISG antwortet mit HTTP 500/);
 
     mock.down = false;
+    mock.compressor = true;
     await app.poll();
     state = (await (await fetch(`${url}/api/state`)).json()) as StateResponse;
     expect(state).toMatchObject({ ok: true, error: null, mode: { value: 11, label: 'AUTOMATIK' }, errors: [] });
     expect(state.age).toBeLessThan(5);
-    expect(state.values['anlage.vorlauftemp']).toMatchObject({ value: 42.1, unit: '°C', counter: false });
+    expect(state.values['anlage.vorlauftemp']).toMatchObject({ value: 25.9, unit: '°C', counter: false });
     expect(state.values['waermepumpe.wm_heizen_tag']?.counter).toBe(true);
-    expect(state.values['berechnet.heizleistung']?.value).toBeCloseTo(5.33, 2);
+    // 14,6 l/min bei 0,5 K Spreizung
+    expect(state.values['berechnet.heizleistung']?.value).toBeCloseTo(0.51, 2);
     expect(state.flags.map((f) => f.key)).toContain('status.verdichter');
     expect(state.values['status.verdichter']).toBeUndefined();
   });
@@ -161,13 +163,13 @@ describe('state', () => {
       to: number;
       from: number;
     };
-    expect(history.series['anlage.vorlauftemp']?.[0]?.[1]).toBe(42.1);
+    expect(history.series['anlage.vorlauftemp']?.[0]?.[1]).toBe(25.9);
     expect(history.series.nope).toEqual([]);
     expect(history.to - history.from).toBe(86400);
     const bounded = (await (await fetch(`${url}/api/history?from=10&to=20`)).json()) as { from: number; to: number; series: object };
     expect(bounded).toMatchObject({ from: 10, to: 20, series: {} });
     const daily = (await (await fetch(`${url}/api/daily?days=2`)).json()) as { values: Record<string, { last: number }> }[];
-    expect(daily[0]?.values['waermepumpe.wm_heizen_tag']?.last).toBe(11.919);
+    expect(daily[0]?.values['waermepumpe.wm_heizen_tag']?.last).toBe(9.292);
     expect(await (await fetch(`${url}/api/daily`)).json()).toHaveLength(1);
   });
 

@@ -23,13 +23,11 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 - **Schreiben ist an der echten Anlage nicht erprobt.** Der Weg über `save.php` ist aus dem Quelltext der Servicewelt
   abgeleitet und nur gegen das nachgebaute ISG getestet. Erster Versuch an der Anlage: etwas Harmloses, etwa die
   Lüfterstufe um eins hoch und zurück. Bis dahin lässt sich mit `READ_ONLY=true` rein lesend fahren.
-- **Zeitprogramme mit mehreren Fenstern.** Die Anlage hatte am 26.12.2026 je ein Fenster pro Tag. Dass das ISG weitere
-  Fenster als weitere Zahlenpaare in `values: [...]` ausliefert, ist angenommen, nicht gesehen.
-- **Fixtures sind selbst gebaut.** `server/testing/mock-isg.ts` bildet den Aufbau der echten Seiten nach (gelesen am
-  26.12.2026, ISG plus v12.1.2), ist aber kein Mitschnitt. Besser sind echte, gekürzte Antworten des ISG als Dateien:
-  `make samples ISG_URL=http://…` holt die zwölf Seiten nur lesend und roh nach `var/samples/` (nicht im Repository).
-  Danach von Hand: kürzen, auf Persönliches prüfen (Seriennummer, MAC, Adressen), als Fixtures einchecken und
-  `mock-isg.ts` samt Parser-Tests darauf umstellen.
+- **Zeitprogramme mit mehreren Fenstern.** Die Anlage hatte am 26.12. und am 29.12.2026 je ein Fenster pro Tag. Dass
+  das ISG weitere Fenster als weitere Zahlenpaare in `values: [...]` ausliefert, ist angenommen, nicht gesehen.
+- **Der Mitschnitt zeigt nur eine ruhende Anlage ohne Fehler.** Nicht gesehen und im Nachbau deshalb selbst gebaut:
+  die Zeilen `VERDICHTER` und `HEIZEN` auf der Statusseite bei laufendem Verdichter und eine Fehlerliste mit Eintrag
+  (Spalten und Datumsformat sind geraten). Bei Gelegenheit mit `make samples` nachholen, während der Verdichter läuft.
 - **Zugriff auf das Image.** Bei privatem Repository ist auch das Paket in der Registry privat. Entweder das Paket
   öffentlich stellen oder das NAS an `ghcr.io` anmelden.
 - **Pipelines sind ungelaufen.** `ci.yml` und `docker.yml` sind noch nie auf GitHub gelaufen, und sie sind ohne Blick in
@@ -43,6 +41,15 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 
 ## Entscheidungen
 
+- **Fixtures des ISG sind Mitschnitte.** `server/testing/fixtures/isg/` enthält die zwölf Seiten, die der Dienst
+  liest, von einem echten ISG plus v12.1.2 (LWZ 304 Trend, 29.12.2026, 08:22, Anlage im Leerlauf). `make samples`
+  schneidet sie nur lesend mit, `make fixtures` kürzt sie auf `<form id="werte">` und die Versionsnummer
+  (`trimSample()` in `scripts/samples.ts`): Kopf, Menü und Fuß der Servicewelt mit Skripten, Hotline und Copyright
+  kommen nicht ins Repository, am Formular ändert sich kein Zeichen. Geprüft vor dem Einchecken: keine Seriennummer,
+  MAC, Adresse oder E-Mail. Die Parser-Tests lesen die Dateien direkt. `mock-isg.ts` liefert sie aus und setzt nur
+  ein, was `save.php` ändern würde (Sollwerte, Betriebsart, Schaltpaare); im Ausgangszustand ist jede Antwort
+  byte-gleich mit der Datei, und ein Test hält das fest. Der Nachbau startet deshalb wie der Mitschnitt mit stehendem
+  Verdichter. Was er darüber hinaus selbst baut, steht in seinem Kopf und unter „Offen“.
 - **Tageswert ist der Stand vor dem Zurücksetzen, nicht der letzte des Tages.** Die LWZ setzt `WM … TAG` und
   `P … TAG` nach ihrer eigenen Uhr zurück, und die ging am 28.12.2026 rund 42 Minuten vor: Der Sprung kam um 23:17:55,
   von 22,066 auf 0,066 kWh. Der letzte Stand des Kalendertags war deshalb nur der Rest danach (0,1 statt 22 kWh).
@@ -122,7 +129,7 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
   keine Datenbank und kein PHP, die einen Container nötig machten.
 - **90 % Abdeckung, getrennt für Dienst und Oberfläche**, je ein Vitest-Lauf mit eigenem Gate (Zeilen, Anweisungen,
   Funktionen, Zweige). Ausgenommen: `server/main.ts`, `web/src/main.tsx`, `site/theme.ts` (Einstiege, mit Playwright
-  geprüft), `scripts/screenshots.ts` (steuert nur Playwright), `scripts/run-samples.ts` (Einstieg von `make samples`)
+  geprüft), `scripts/screenshots.ts` (steuert nur Playwright), `scripts/run-samples.ts` (Einstieg von `make samples` und `make fixtures`)
   und `server/testing/` (das nachgebaute ISG).
 - **Homepage auf GitHub Pages, bei jedem Release.** `site/` ist eine eigene, statische Vite-Seite ohne React, englisch
   wie die README; `pages.yml` baut und veröffentlicht sie bei Tags `v*.*.*` und von Hand. So zeigt sie den Stand eines

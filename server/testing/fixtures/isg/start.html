@@ -1,0 +1,367 @@
+<html><body>
+<form id="werte" >
+    <div id="buehne">
+	<div class="span-16">
+  	<div class="span-4 center" style="padding: 20px">
+            <img src="./pics/anlagen/ste/lwz/LWZ-Trend-pic4273.jpg" title="Ger&auml;teabbildung" height="176"/>
+        	</div>
+		<div id="val39edit" class="buehne span-11 last">
+		
+					<div id ="Modus" class="grey round" style="padding: 12px; margin-right: 15px; margin-bottom: 20px">
+			<div id="Infobox" style="float:right;">
+			<img src="./pics/icon_status_ok.gif" style="margin: 4px"/><br>
+			<img src="./pics/sma-logo.png" style="margin: 4px"/>
+			</div>
+           
+						<span style="color:#97b765; font-size:14px; font-weight:bold;">
+			ENERGIEMANAGEMENT			</span><br>
+			Letzter Kontakt mit Sunny Home Manager:			<br>
+			29.12.2026 | 08:22 			<br>
+			EMI aktiv			<br>
+			<b>Keine Fehler</b>
+			<br>
+			</div>
+				  <a href="javascript://" onclick="return false;">
+				<div class="green round-left status span-10 last">
+					<div class="span-2">
+		    		<img src="./pics/icon_betriebsart.gif" />
+		    	</div>
+		    		<h3 class="links curpoi">Betriebsart</h3>
+						<p class="value links" style="font-size: 1.2em"><input class="value curpoi" readonly="readonly" id="aval39" name="aval39" type="text" value="AUTOMATIK" style="width:255px"/></p>
+		    </div>
+		    <div class="edit span-1 last prepend-top"></div>
+			</a>
+			<div class="black">
+        <div class="span-10 last curdef">
+          <a href="javascript://" onclick="hide('val39');return false;" class="close">
+            <img class="edit_black_big" src="./pics/icon_edit_close_big.gif" />
+          </a>
+          <h3>Betriebsart</h3>
+          <div class="values">
+            <input id="val39info" name="val39info" type="hidden" value="AUTOMATIK" />
+            <input type="radio" id="radioval3911" name="val39s" value="11" checked="checked" /><label class="curpoi" for="radioval3911">AUTOMATIK</label><br /><input type="radio" id="radioval391" name="val39s" value="1" /><label class="curpoi" for="radioval391">BEREITSCHAFT</label><br /><input type="radio" id="radioval393" name="val39s" value="3" /><label class="curpoi" for="radioval393">TAGBETRIEB</label><br /><input type="radio" id="radioval394" name="val39s" value="4" /><label class="curpoi" for="radioval394">ABSENKBETRIEB</label><br /><input type="radio" id="radioval395" name="val39s" value="5" /><label class="curpoi" for="radioval395">WARMWASSER</label><br /><input type="radio" id="radioval3914" name="val39s" value="14" /><label class="curpoi" for="radioval3914">HANDBETRIEB</label><br /><input type="radio" id="radioval390" name="val39s" value="0" /><label class="curpoi" for="radioval390">NOTBETRIEB</label><br />            <input type="hidden" id="val39" name="val39" value="11" />
+            <script type="text/javascript">
+              $(":input[name=val39s]").click(
+               	function() {
+                 	if ($("input[name=val39s]:checked").val()==$(this).val()) {
+                  	$("#val39").val($(this).val());
+                    $("#aval39").val($(this).next().html());
+                    valueChanged = true;
+                  }
+                }
+              )
+            </script>
+          </div>
+          <p>Wählen Sie die gewünschte Betriebsart.</p>
+          <div class="span-1 right">&nbsp;</div>
+          <div class="button2 right" onclick="saveChange(this,'val39');"><div class="save_black_right right"></div><div class="save_black_middle">Speichern</div></div>        </div>
+	    </div>
+	  </div>
+  </div>
+  <div class="span-8 last">
+    		<div id="box_start_status_system" class="grey round span-8 last">
+		  <div class="span-6 curdef"><h3>Systemstatus</h3><p style="height:35px;">Ihr System arbeitet korrekt.</p><p class="info">Keine Fehler</p></div><div class="span-2 last"><img class="last" src="pics/icon_status_ok.gif" /></div>		</div>
+        <div id="box_start_status_portal" class="grey round span-8 last prepend-top">
+			<div class="span-6 curdef"><h3>Portalstatus</h3><p style="">Letzter Kontakt:<br />16.12.2026 | 01:52 Uhr</p><p class="info"><a style="cursor:pointer;" onclick="set_potalpw('')">Verbindung inaktiv</a></p></div><div class="span-2 last"><img class="last" src="pics/icon_status_warning.gif" /></div>		</div>
+  </div>
+</div>
+
+<link rel="stylesheet" type="text/css" href="./css/layout.css"><script type="text/javascript" language="javascript">
+  var charts = new Array();
+  charts[1] = new Array();
+  charts[2] = new Array();
+  charts[3] = new Array();
+  charts[4] = new Array();
+  charts[5] = new Array();  
+  
+  var maxValues = new Array();
+  var minValues = new Array();
+  var nrTicks = new Array();
+  var temp_linien_beschreibung = new Array();
+  
+  var marke_color1 = '#97b663';
+  var marke_color2 = '#97b663';
+  
+  charts[1]['min']    = [['Di',0],['Mi',1.8],['Do',5.4],['Fr',7.4],['Sa',3.9],['So',3.1],['Mo',5.6]];
+  charts[1]['mittel'] = [['Di',2.2],['Mi',5.3],['Do',7.8],['Fr',8.8],['Sa',8.1],['So',6],['Mo',8.3]];
+  charts[1]['max']    = [['Di',6.5],['Mi',8.7],['Do',9.6],['Fr',10.5],['Sa',11.4],['So',8.1],['Mo',10.8]];
+  charts[2]['line']   = [['Di',37],['Mi',29],['Do',23],['Fr',16],['Sa',20],['So',23],['Mo',22]];
+  charts[3]['line']   = [['Di',7],['Mi',16],['Do',11],['Fr',13],['Sa',12],['So',12],['Mo',13]]; 
+  
+  charts[4]['xy'] = [["02:52",1],["07:39",1],["07:40",2],["08:27",2],["08:28",1],["09:01",1]];
+  charts[5]['line'] = [['Di',0],['Mi',0],['Do',0],['Fr',0],['Sa',0],['So',0],['Mo',0.385]]; 
+
+  // werden sp�ter in script.js gebraucht, dort ist kein �(sprache)
+  em_ticks = ["aus", "an", "EM"]
+  em_hourformat = "%H:%M";
+  
+  maxValues[1] = 12;
+  maxValues[2] = 40;
+  maxValues[3] = 18;
+  
+  minValues[1] = 0;
+  minValues[2] = 0;
+  minValues[3] = 0;
+  
+  nrTicks[1] = 7;
+  nrTicks[2] = 9;
+  nrTicks[3] = 10;
+  
+  temp_linien_beschreibung['MAX']    = 'Max';
+  temp_linien_beschreibung['MITTEL'] = 'Mittel';
+  temp_linien_beschreibung['MIN']    = 'Min';
+</script>
+
+
+
+<script type="text/javascript" language="javascript">
+<!--
+$(document).ready(function(){
+	showChart(1,'ste');
+});
+//-->
+</script>
+<div id="content">
+	<div class="span-16">
+		
+		<div id="infografik" class="dia1" style ="width:959px;">
+			<div id="tabs">
+				<a href="javascript://" onclick="return false;">
+					<div class="on" id="tab1" name="ste">
+					<div class="GraphTabs">
+					</div>
+					<div class="GraphTabs" style="">
+					<h3> Außentemperatur<br />in °C</h3>
+					</div>
+					</div>
+				</a>
+        				<a href="javascript://" onclick="return false;">
+					<div class="off" id="tab2" name="ste">
+					<div class="GraphTabs">
+					</div>
+					<div class="GraphTabs" style="">
+						<h3>Heizenergie<br />in kWh</h3>
+					</div>
+					</div>
+				</a>				<a href="javascript://" onclick="return false;">
+					<div class="off" id="tab3" name="ste">
+					<div class="GraphTabs">
+					</div>
+					<div class="GraphTabs" style="">
+						<h3>Warmwasserenergie<br />in kWh</h3>
+					</div>
+					</div>
+				</a>
+                			<a href="javascript://" onclick="return false;">
+				<div class="off" id="tab4" name="ste">
+				<div class="GraphTabs">
+					</div>
+					<div class="GraphTabs" style="">
+					<h3>Energiemanagement-Status</h3>
+				</div>
+				</div>
+			</a>
+			<a href="javascript://" onclick="return false;">
+				<div class="off" id="tab5" name="ste">
+				<div class="GraphTabs">
+					</div>
+					<div class="GraphTabs" style="">
+					<h3>EV-Erhöhung<br />in kWh</h3>
+				</div>
+				</div>
+			</a>
+					</div>
+			<div id="chart"></div>
+	</div>
+		
+	
+	</div>
+  
+  <div class="span-8"style="float:right;">
+      <div id="val14edit" class="edit span-8 prepend-top">
+      <div class="dashboardmsg">
+        <h3>Eingabe ung&uuml;ltig</h3>
+        <p>Dieser Wert ist ung&uuml;ltig und kann nicht gespeichert werden.</p>
+      </div>
+      <a href="javascript://" onclick="return false;">
+		<div class="green round-left">
+					<div class="span-2 last">
+            <img src="./pics/icon_temp.gif" />
+          </div>
+          <div class="span-3">
+			<h3 class="links">INNENRAUM</h3>
+					</div>
+          <div class="span-3 last">
+						<p class="info right">
+              <input class="info curpoi" style="width:2.8em" readonly="readonly" id="val14a" type="text" />°C</p>
+			</div>
+        </div>
+      </a>
+		  <div class="black" style="top:-0px;">
+      <div class="span-8 last curdef">
+        <a class="close" onclick="hide('val14');return false;" href="javascript://">
+          <img src="../pics/icon_edit_close.gif" class="edit_black">
+        </a>
+        <h3>INNENRAUM</h3>
+        <div class="values">
+          <div class="left">
+            <div class="left">+&nbsp;</div>
+            <input type="text" name="val5" id="val5info" maxlength="4" class="edit char2" style="width:3.0em">
+          </div>
+          <div class="editors">
+            <a onmousedown="change('val5info','+',10,30,0.1,true);return false;" href="#">
+              <img src="./pics/button_higher.png">
+            </a>
+            <br />
+            <a style="clear:left;" onmousedown="change('val5info','-',10,30,0.1,true);return false;" href="#">
+              <img src="./pics/button_lower.png">
+            </a>
+          </div>
+          <div class="left">°C</div>
+        </div>
+        <div class="clear"></div>
+        <p>Gültige Werte: Eingabe zwischen<br />10 °C und 30 °C</p>
+        <div class="span-2 right">&nbsp;</div>
+        <div class="button2 right" onclick="saveChange(this,'val5');"><div class="save_black_right right"></div><div class="save_black_middle">Speichern</div></div>      </div>
+    </div>
+  </div>
+      <div id="val11edit" class="edit span-8 prepend-top">
+      <div class="dashboardmsg">
+        <h3>Eingabe ung&uuml;ltig</h3>
+        <p>Dieser Wert ist ung&uuml;ltig und kann nicht gespeichert werden.</p>
+      </div>
+      <a href="javascript://" onclick="return false;">
+		<div class="green round-left">
+					<div class="span-2 last">
+            <img src="./pics/icon_wasser.gif" />
+          </div>
+          <div class="span-3">
+			<h3 class="links">WARMWASSER</h3>
+					</div>
+          <div class="span-3 last">
+						<p class="info right">
+              <input class="info curpoi" style="width:2.8em" readonly="readonly" id="val11a" type="text" />°C</p>
+			</div>
+        </div>
+      </a>
+		  <div class="black" style="top:-84px;">
+      <div class="span-8 last curdef">
+        <a class="close" onclick="hide('val11');return false;" href="javascript://">
+          <img src="../pics/icon_edit_close.gif" class="edit_black">
+        </a>
+        <h3>WARMWASSER</h3>
+        <div class="values">
+          <div class="left">
+            <div class="left">+&nbsp;</div>
+            <input type="text" name="val17" id="val17info" maxlength="4" class="edit char2" style="width:3.0em">
+          </div>
+          <div class="editors">
+            <a onmousedown="change('val17info','+',10,55,0.5,true);return false;" href="#">
+              <img src="./pics/button_higher.png">
+            </a>
+            <br />
+            <a style="clear:left;" onmousedown="change('val17info','-',10,55,0.5,true);return false;" href="#">
+              <img src="./pics/button_lower.png">
+            </a>
+          </div>
+          <div class="left">°C</div>
+        </div>
+        <div class="clear"></div>
+        <p>Gültige Werte: Eingabe zwischen<br />10 °C und 55 °C</p>
+        <div class="span-2 right">&nbsp;</div>
+        <div class="button2 right" onclick="saveChange(this,'val17');"><div class="save_black_right right"></div><div class="save_black_middle">Speichern</div></div>      </div>
+    </div>
+  </div>
+      <div id="val82edit" class="edit span-8 prepend-top">
+      <div class="dashboardmsg">
+        <h3>Eingabe ung&uuml;ltig</h3>
+        <p>Dieser Wert ist ung&uuml;ltig und kann nicht gespeichert werden.</p>
+      </div>
+      <a href="javascript://" onclick="return false;">
+		<div class="green round-left">
+					<div class="span-2 last">
+            <img src="./pics/icon_luft.gif" />
+          </div>
+          <div class="span-3">
+			<h3 class="links">LÜFTERSTUFE</h3>
+					</div>
+          <div class="span-3 last">
+						<p class="info right">
+              <input class="info curpoi" style="width:2.8em" readonly="readonly" id="val82a" type="text" /></p>
+			</div>
+        </div>
+      </a>
+		  <div class="black" style="top:-168px;">
+      <div class="span-8 last curdef">
+        <a class="close" onclick="hide('val82');return false;" href="javascript://">
+          <img src="../pics/icon_edit_close.gif" class="edit_black">
+        </a>
+        <h3>LÜFTERSTUFE</h3>
+        <div class="values">
+          <div class="left">
+            <div class="left">+&nbsp;</div>
+            <input type="text" name="val82" id="val82info" maxlength="4" class="edit char2" style="width:3.0em">
+          </div>
+          <div class="editors">
+            <a onmousedown="change('val82info','+',0,3,1,true);return false;" href="#">
+              <img src="./pics/button_higher.png">
+            </a>
+            <br />
+            <a style="clear:left;" onmousedown="change('val82info','-',0,3,1,true);return false;" href="#">
+              <img src="./pics/button_lower.png">
+            </a>
+          </div>
+          <div class="left"></div>
+        </div>
+        <div class="clear"></div>
+        <p>Gültige Werte: Eingabe zwischen<br />0  und 3 </p>
+        <div class="span-2 right">&nbsp;</div>
+        <div class="button2 right" onclick="saveChange(this,'val82');"><div class="save_black_right right"></div><div class="save_black_middle">Speichern</div></div>      </div>
+    </div>
+  </div>
+    </div>
+</div>
+<script type="text/javascript" language="javascript">
+ 	var valSettings = new Array();
+  var jsvalues = new Array();
+  var jsobj;
+ 	jsobj = new Array();
+jsobj['id']='val14a';
+jsobj['val']='20,0';
+jsvalues.push(jsobj);
+valSettings['val5'] = new Array();
+valSettings['val5']['type'] = 'float';
+valSettings['val5']['min'] = '10';
+valSettings['val5']['max'] = '30';
+jsobj = new Array();
+jsobj['id']='val5info';
+jsobj['val']='20,0';
+jsvalues.push(jsobj);
+jsobj = new Array();
+jsobj['id']='val11a';
+jsobj['val']='45,5';
+jsvalues.push(jsobj);
+valSettings['val17'] = new Array();
+valSettings['val17']['type'] = 'float';
+valSettings['val17']['min'] = '10';
+valSettings['val17']['max'] = '55';
+jsobj = new Array();
+jsobj['id']='val17info';
+jsobj['val']='45,0';
+jsvalues.push(jsobj);
+jsobj = new Array();
+jsobj['id']='val82a';
+jsobj['val']='2';
+jsvalues.push(jsobj);
+valSettings['val82'] = new Array();
+valSettings['val82']['type'] = 'float';
+valSettings['val82']['min'] = '0';
+valSettings['val82']['max'] = '3';
+jsobj = new Array();
+jsobj['id']='val82info';
+jsobj['val']='2';
+jsvalues.push(jsobj);
+</script>
+      </form>
+<p style="margin-top:8px" class="right" id="versionsNummer">v12.1.2</p>
+</body></html>
