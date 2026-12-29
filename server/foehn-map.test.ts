@@ -63,6 +63,27 @@ describe('toReading', () => {
     expect(keys.toSorted()).toEqual(Object.values(measured).toSorted());
   });
 
+  it('shows sensors that read -60 °C as missing, not as a reading', () => {
+    // Werte aus einer echten Antwort von Föhn 0.3.3 an einer LWZ ohne Raumfühler, Solar und zweiten Heizkreis
+    const { entries } = toReading(
+      [
+        r('sGlobal.insideTemp', -60, '°C'),
+        r('sGlobal.collectorTemp', -60, '°C'),
+        r('sGlobal.flowTempHC2', -60, '°C'),
+        r('sGlobal.outsideTemp', 7.6, '°C'),
+        r('sHC1.integralHeat', -60),
+      ],
+      quiet,
+    );
+    expect(entries.map((e) => [e.key, e.value, e.text])).toEqual([
+      [KEYS.roomActual, null, '–'],
+      ['foehn.sGlobal.collectorTemp', null, '–'],
+      ['foehn.sGlobal.flowTempHC2', null, '–'],
+      [KEYS.outside, 7.6, undefined],
+      ['foehn.sHC1.integralHeat', -60, undefined],
+    ]);
+  });
+
   it('converts counters to the units the ISG shows and marks them as counters', () => {
     const { entries } = toReading([r('sHeatHCDay', 11919, 'Wh'), r('sElectrHCTotal', 20726, 'kWh')], quiet);
     expect(entries.map((e) => [e.key, e.value, e.unit, e.group])).toEqual([

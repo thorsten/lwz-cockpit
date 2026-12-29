@@ -12,6 +12,9 @@ test('shows the plant from Föhn readings', async ({ page }) => {
   await expect(page.getByRole('table', { name: 'Wärmepumpe: Wärmemenge' })).toContainText('11,92 kWh');
   await expect(page.getByRole('table', { name: 'Aktive Zustände' })).toContainText('Verdichter');
   await expect(page.getByRole('table', { name: 'Föhn: sGlobal' })).toContainText('relHumidity');
+  // -60 °C heißt: kein Fühler angeschlossen
+  await expect(page.getByRole('table', { name: 'Föhn: sGlobal' }).getByRole('row', { name: /collectorTemp/ })).toContainText('–');
+  await expect(page.getByRole('table', { name: 'Föhn: sGlobal' })).not.toContainText('-60');
 });
 
 test('shows setpoints and programs but lets nobody change them', async ({ page }) => {

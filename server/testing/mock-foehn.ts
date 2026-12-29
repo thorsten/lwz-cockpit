@@ -81,6 +81,9 @@ function initial(): Record<string, unknown> {
     'sGlobal.evaporatorTemp': 4.6,
     'sGlobal.condenserTemp': 40.6,
     'sGlobal.insideTemp': 20,
+    // Nicht angeschlossene Fühler meldet die LWZ mit -60 °C (echte Anlage ohne Solar und zweiten Heizkreis)
+    'sGlobal.collectorTemp': -60,
+    'sGlobal.flowTempHC2': -60,
     'sGlobal.flowRate': 22.5,
     'sGlobal.p_HCw': 1.7,
     'sGlobal.P_Hd': 17.89,

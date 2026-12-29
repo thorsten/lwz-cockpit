@@ -45,6 +45,11 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
   aus, und das lässt sich nicht zurücknehmen. Kein Werkzeug, das Versionen aus Commits errät: Das Changelog schreibt
   ein Mensch für den, der die Anlage betreibt. Die erste Version heißt 0.1.0; `package.json` stand bis dahin ohne
   Bedeutung auf 0.2.0.
+- **-60 °C von Föhn heißt: kein Fühler.** Die LWZ meldet für einen nicht angeschlossenen Temperaturfühler -60 °C. An
+  einer Anlage mit Föhn 0.3.3 ohne Raumfühler, Solar und zweiten Heizkreis galt das für `sGlobal.insideTemp`,
+  `sGlobal.collectorTemp` und `sGlobal.flowTempHC2`. `server/foehn-map.ts` macht aus jedem Wert in °C, der genau -60
+  ist, einen fehlenden Wert: Die Oberfläche zeigt „–“, der Verlauf bekommt nichts. Ein echter Messwert von -60 °C kommt
+  an einer Wärmepumpe im Haus nicht vor. Was vor dieser Änderung schon als -60 °C im Verlauf steht, bleibt dort.
 - **Alte Werte von Föhn sind keine aktuellen.** Föhn meldet sich als verbunden, sobald der Anschluss offen ist, und
   behält die zuletzt gelesenen Werte. Ist die Wärmepumpe aus oder das Kabel ab, sähe die Übersicht sonst „aktuell“ aus
   und der Verlauf bekäme gerade Striche. Jeder Wert trägt bei Föhn den Zeitpunkt des Lesens (`updated`): Ist auch der

@@ -84,6 +84,13 @@ const MODES: (Mode & { name: string })[] = [
 const NOT_MEASURED = new Set(['sTimedate', 'sFirmware', 'sFirmware-Id', 'sLast10errors', 'sDisplay']);
 const FAULTS = 'sLast10errors';
 
+// Die LWZ meldet für einen Temperaturfühler, der nicht angeschlossen ist, -60 °C (an einer Anlage mit Föhn 0.3.3
+// gesehen: Raumfühler, Kollektor, Vorlauf HK2). Das ist kein Messwert: Die Oberfläche zeigt „–“, der Verlauf nichts.
+const UNPLUGGED = -60;
+const unplugged = (r: FoehnReading): boolean => r.unit === '°C' && r.value === UNPLUGGED;
+/** Wert und Text eines Eintrags: ohne Fühler kein Wert, sondern „–“ */
+const measured = (r: FoehnReading, value: number): Pick<ParsedEntry, 'value' | 'text'> => (unplugged(r) ? { value: null, text: '–' } : { value });
+
 const pageOf = (key: string): string => key.slice(0, key.indexOf('.'));
 const round = (n: number): number => Math.round(n * 1000) / 1000;
 
@@ -94,7 +101,7 @@ function mapped(r: FoehnReading & { value: number }, map: Mapped, warn: (message
     warn(`Föhn liefert ${r.key} ${r.unit === undefined ? 'ohne Einheit' : `in ${r.unit}`} statt ${expected}: Wert ausgelassen.`);
     return null;
   }
-  return { key: map.key, page: pageOf(map.key), group: map.group, label: map.label, value: round(r.value * (map.factor ?? 1)), unit: map.unit };
+  return { key: map.key, page: pageOf(map.key), group: map.group, label: map.label, ...measured(r, round(r.value * (map.factor ?? 1))), unit: map.unit };
 }
 
 /** Ein Lesedurchlauf aus den Werten von Föhn. warn bekommt jede Auslassung, die der Betreiber kennen sollte. */
@@ -121,7 +128,7 @@ export function toReading(readings: FoehnReading[], warn: (message: string) => v
       page: 'foehn',
       group: r.register,
       label: r.key.slice(r.register.length + 1) || r.register,
-      value,
+      ...measured(r, value),
       unit: r.unit ?? '',
       history: false,
     });
