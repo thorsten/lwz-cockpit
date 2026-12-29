@@ -32,6 +32,7 @@ const fixture = (name: string): string => readFileSync(join(import.meta.dirname,
 const rows = (page: string): string[] =>
   parseSettings(fixture(`settings-${page}`)).map((s) => `${s.id} ${s.label}: ${s.value} ${s.unit} (${s.min}–${s.max}, ${s.step})`);
 const numbered = (first: number): string[] => Array.from({ length: 21 }, (_, i) => `val${first + i}`);
+const pair = (n: number): boolean => saveable({ name: `val${n}`, value: '0;96' });
 
 describe('helpers', () => {
   it('strips tags and decodes entities', () => {
@@ -320,8 +321,10 @@ describe('client', () => {
   it('saves values and reports rejected ones', async () => {
     await isg.save([{ name: 'val17', value: '46,5' }]);
     expect(mock.vals.val17).toBe('46,5');
-    await expect(isg.save([{ name: 'val99999', value: '128;128' }])).rejects.toThrow('Fehler beim Speichern');
-    mock.vals.val17 = '45,0';
+    // Ein freigegebenes Feld, das dieses ISG nicht kennt: Die Absage kommt dann von save.php
+    delete mock.vals.val238;
+    await expect(isg.save([{ name: 'val238', value: '128;128' }])).rejects.toThrow('Fehler beim Speichern');
+    mock.reset();
   });
 
   it('only lets writable settings and program pairs through', async () => {
@@ -335,6 +338,13 @@ describe('client', () => {
     expect(saveable({ name: 'val238', value: '88;26' })).toBe(false);
     expect(saveable({ name: 'val238', value: '0;97' })).toBe(false);
     expect(saveable({ name: 'reboot', value: '0;96' })).toBe(false);
+    // Schaltpaare nur in den Feldern der drei Zeitprogramme, wie sie das ISG auf den Programmseiten nennt
+    expect([238, 258, 298, 318, 328, 348].map(pair)).toEqual([true, true, true, true, true, true]);
+    expect([237, 259, 297, 319, 327, 349, 39, 54, 99999].map(pair)).toEqual(Array.from({ length: 9 }, () => false));
+    for (const name of ['heizen', 'warmwasser', 'lueften']) {
+      const ids = parseProgram(fixture(`program-${name}`)).flatMap((d) => d.ids);
+      expect(ids.every((id) => saveable({ name: id, value: '128;128' }))).toBe(true);
+    }
 
     const before = mock.saves.length;
     await expect(

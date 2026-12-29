@@ -29,6 +29,18 @@ export const PROGRAMS: Record<ProgramName, { page: string; label: string }> = {
   lueften: { page: '?s=3,2', label: 'Lüfterprogramm' },
 };
 
+// Felder der Schaltpaare: je Programm 7 Tage mal 3 Paare. Die Nummern nennt das ISG auf den Programmseiten
+// (ISG plus v12.1.2, Mitschnitt vom 29.12.2026 in server/testing/fixtures/isg/). Nur in diese Felder gehen Schaltpaare.
+const PROGRAM_FIELDS: Record<ProgramName, readonly [first: number, last: number]> = {
+  heizen: [238, 258],
+  warmwasser: [298, 318],
+  lueften: [328, 348],
+};
+const programField = (name: string): boolean => {
+  const n = /^val(\d+)$/.exec(name);
+  return n !== null && Object.values(PROGRAM_FIELDS).some(([first, last]) => Number(n[1]) >= first && Number(n[1]) <= last);
+};
+
 const UNUSED = 128; // „kein Schaltpaar“ in den Zeitprogrammen
 const SLOTS = 96; // Viertelstunden pro Tag
 
@@ -37,7 +49,7 @@ export const MODE_FIELD = 'val39';
 
 type Writable = { kind: 'mode' } | { kind: 'number'; page: SettingsPage };
 
-// Nur diese Parameter darf die App schreiben, dazu die Schaltpaare der Zeitprogramme (siehe saveable).
+// Nur diese Parameter darf die App schreiben, dazu die Schaltpaare der Zeitprogramme (PROGRAM_FIELDS, siehe saveable).
 // Die Grenzen kommen zusätzlich vom ISG. Isg.save() lehnt alles andere ab, egal wer es aufruft.
 export const WRITABLE: Record<string, Writable> = {
   [MODE_FIELD]: { kind: 'mode' },
@@ -64,12 +76,11 @@ export class IsgError extends SourceError {}
 
 /**
  * Darf dieses Feld mit diesem Wert an save.php gehen? Entweder ein Parameter aus WRITABLE mit einer Zahl oder ein
- * Schaltpaar eines Zeitprogramms ("26;88", unbenutzt "128;128"). Die Feldnamen der Schaltpaare nennt das ISG selbst
- * auf der Programmseite; sie stehen deshalb nicht in WRITABLE, müssen aber wie ein Feld heißen und ein gültiges Paar tragen.
+ * Schaltpaar ("26;88", unbenutzt "128;128") in einem Feld der drei Zeitprogramme (PROGRAM_FIELDS).
  */
 export function saveable({ name, value }: SaveField): boolean {
   if (WRITABLE[name]) return /^-?\d+(,\d+)?$/.test(value);
-  const pair = /^val\d+$/.test(name) ? value.match(/^(\d+);(\d+)$/) : null;
+  const pair = programField(name) ? value.match(/^(\d+);(\d+)$/) : null;
   if (!pair) return false;
   const a = Number(pair[1]);
   const b = Number(pair[2]);

@@ -33,14 +33,17 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 - **Pipelines sind ungelaufen.** `ci.yml` und `docker.yml` sind noch nie auf GitHub gelaufen, und sie sind ohne Blick in
   die Vorlage (Singoldlive) entstanden: beim ersten Lauf mit ihr abgleichen. Die Versionen der Actions (`@v3` bis `@v6`)
   sind die zuletzt bekannten; Dependabot (`.github/dependabot.yml`) hebt sie an.
-- **Feldnamen der Zeitprogramme sind nicht festgeschrieben.** `Isg.save()` lässt Schaltpaare in jedes Feld `val<Zahl>`
-  durch, das nicht in `WRITABLE` steht; welche Felder es sind, nennt das ISG auf der Programmseite. Sobald die Nummern an
-  der echten Anlage gesehen sind (im Nachbau 238–258, 298–318, 328–348), gehören sie als feste Bereiche in `saveable`.
 - **Party- und Ferienprogramm** lassen sich nicht ändern: Die Formularfelder des ISG sind dort mehrfach gleich benannt,
   und blind geschrieben wird nicht.
 
 ## Entscheidungen
 
+- **Schaltpaare nur in die Felder der drei Zeitprogramme.** `saveable` ließ ein Schaltpaar bisher in jedes Feld
+  `val<Zahl>` durch, das nicht in `WRITABLE` steht, weil die Nummern nur aus dem Nachbau bekannt waren. Der Mitschnitt
+  vom 29.12.2026 nennt sie: 238–258 (Heizen), 298–318 (Warmwasser), 328–348 (Lüften), je 7 Tage mal 3 Paare. Sie
+  stehen als `PROGRAM_FIELDS` in `server/isg.ts`, und `Isg.save()` lehnt ein Schaltpaar in jedem anderen Feld ab.
+  Nennt eine andere ISG-Version andere Nummern, scheitert das Speichern eines Programms mit „Nicht zum Schreiben
+  freigegeben“, statt in ein fremdes Feld zu schreiben: dann neu mitschneiden und die Bereiche anpassen.
 - **Fixtures des ISG sind Mitschnitte.** `server/testing/fixtures/isg/` enthält die zwölf Seiten, die der Dienst
   liest, von einem echten ISG plus v12.1.2 (LWZ 304 Trend, 29.12.2026, 08:22, Anlage im Leerlauf). `make samples`
   schneidet sie nur lesend mit, `make fixtures` kürzt sie auf `<form id="werte">` und die Versionsnummer
