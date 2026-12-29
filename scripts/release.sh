@@ -30,7 +30,7 @@ fi
 echo "→ make check über den Stand des Release"
 make --no-print-directory check
 
-# verbatim: Sonst streicht git die Überschriften des Abschnitts ("### Neu") als Kommentare
+# verbatim: Sonst streicht git die Überschriften des Abschnitts ("### Added") als Kommentare
 git tag -a "$tag" --cleanup=verbatim -m "$tag" -m "$notes"
 cat <<NEXT
 

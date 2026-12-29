@@ -1,47 +1,48 @@
-# Änderungen
+# Changelog
 
-Was sich für den Betrieb ändert, neueste Version oben. Versionen nach [SemVer](https://semver.org/lang/de/); vor 1.0.0
-darf auch eine Minor-Version etwas brechen, das steht dann hier. Jede Version ist ein Tag `vX.Y.Z`, ein Image
-`ghcr.io/thorsten/lwz-cockpit:X.Y.Z` und ein GitHub-Release mit dem Abschnitt von hier. Ablauf: `make release`
-(siehe README).
+What changes for whoever runs the app, newest version first. Versions follow [SemVer](https://semver.org/); before
+1.0.0 a minor version may break things too, and this file says so. Every version is a tag `vX.Y.Z`, an image
+`ghcr.io/thorsten/lwz-cockpit:X.Y.Z` and a GitHub release with the section from here. Procedure: `make release`
+(see the README).
 
 ## [0.2.0] – 2026-12-29
 
-### Behoben
+### Fixed
 
-- Tageswerte und Arbeitszahl im Verlauf waren viel zu klein. Die LWZ setzt ihre Tageszähler nach der eigenen Uhr
-  zurück, nicht um Mitternacht des Dienstes; gezeigt wurde nur der Rest danach. Jetzt zählt der Stand vor dem
-  Zurücksetzen. Frühere Tage werden beim ersten Start aus den Rohdaten nachgetragen.
-- Meldet Föhn −60 °C, gilt der Fühler als nicht angeschlossen, und die App zeigt „–“.
+- Daily values and the performance factor in the history were far too small. The LWZ resets its daily counters by its
+  own clock, not at the service's midnight; only the remainder after the reset was shown. The reading before the reset
+  counts now. Earlier days are backfilled from the raw data on first start.
+- When Föhn reports −60 °C, the sensor counts as not connected and the app shows “–”.
 
-### Neu
+### Added
 
-- Die Kopfzeile nennt die Quelle der Daten (ISG oder Föhn).
-- Homepage des Projekts auf GitHub Pages, mit Impressum und Datenschutz.
-- `make samples ISG_URL=http://…` schneidet die Seiten des ISG nur lesend nach `var/samples/` mit, als Grundlage für
-  echte Fixtures.
+- The header names the source of the data (ISG or Föhn).
+- Project homepage on GitHub Pages, with legal notice and privacy policy.
+- `make samples ISG_URL=http://…` captures the ISG's pages read-only into `var/samples/`, as a basis for real
+  fixtures.
 
-### Geändert
+### Changed
 
-- **Schema der Datenbank 2.** Die Datenbank wird beim Start umgestellt. Ein Image 0.1.0 startet danach mit ihr nicht
-  mehr: vor dem Update `lwz.sqlite` sichern, wenn der Weg zurück offen bleiben soll.
-- Die Kommentare in `compose.yaml` und `compose.nas.yaml` sind englisch.
+- **Database schema 2.** The database is migrated on start. An image 0.1.0 no longer starts with it afterwards: back up
+  `lwz.sqlite` before updating if the way back should stay open.
+- The comments in `compose.yaml` and `compose.nas.yaml` are in English.
 
 ## [0.1.0] – 2026-12-28
 
-Erste Version.
+First version.
 
-### Neu
+### Added
 
-- Übersicht als Anlagenschema, Verlauf mit Tageswerten und Arbeitszahl, alle Werte mit Zuständen und Fehlerliste.
-- Steuern: Betriebsart und Sollwerte für Heizen, Warmwasser und Lüften, mit Rückfrage und gegen die Grenzen des ISG
-  geprüft. Zeitprogramme mit bis zu drei Fenstern je Tag. `READ_ONLY=true` zeigt nur an.
-- Quelle ISG plus (Servicewelt, getestet gegen v12.1.2) für die LWZ 304 Trend.
-- Zweite Quelle [Föhn](https://github.com/thorsten/foehn) für Anlagen ohne ISG: `SOURCE=foehn` und `FOEHN_URL`.
-  Mit Föhn zeigt die App alles an, ändert aber nichts.
-- Docker-Image für amd64 und arm64, Betrieb auf dem NAS mit `compose.nas.yaml`.
+- Overview as a plant schematic, history with daily values and performance factor, all values with states and the
+  fault list.
+- Control: operating mode and setpoints for heating, hot water and ventilation, with confirmation and checked against
+  the limits of the ISG. Time programs with up to three windows per day. `READ_ONLY=true` only displays.
+- Source ISG plus (Servicewelt, tested against v12.1.2) for the LWZ 304 Trend.
+- Second source [Föhn](https://github.com/thorsten/foehn) for plants without an ISG: `SOURCE=foehn` and `FOEHN_URL`.
+  With Föhn the app shows everything but changes nothing.
+- Docker image for amd64 and arm64, running on the NAS with `compose.nas.yaml`.
 
-### Bekannt
+### Known
 
-- Schreiben auf das ISG und die Zuordnung der Föhn-Werte sind an keiner Anlage erprobt, siehe
+- Writing to the ISG and the mapping of the Föhn values have not been tried on any plant, see
   [`docs/DECISIONS.md`](docs/DECISIONS.md).
