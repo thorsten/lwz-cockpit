@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy – LWZ Cockpit</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="../web/public/icon.svg" type="image/svg+xml" />
+    <script>
+      // Gewähltes Farbschema vor dem ersten Zeichnen setzen, sonst blitzt das andere kurz auf
+      try {
+        const theme = localStorage.getItem('lwz-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="./site.css" />
+    <script type="module" src="./theme.ts"></script>
+  </head>
+  <body>
+    <header class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-5 pb-4 sm:px-6">
+      <a href="./" aria-label="LWZ Cockpit home" class="flex items-center gap-2 no-underline">
+        <img src="../web/public/icon.svg" alt="" width="36" height="36" />
+        <span class="font-display text-xl font-semibold">LWZ Cockpit</span>
+      </a>
+      <nav aria-label="Settings" class="flex items-center">
+        <button id="theme" type="button" hidden class="ml-1 min-h-10 cursor-pointer rounded-lg border border-ink/40 bg-panel px-3 font-semibold">System</button>
+      </nav>
+    </header>
+
+    <main class="mx-auto max-w-3xl px-4 pb-12 sm:px-6">
+      <h1 class="font-display text-4xl font-semibold">Privacy</h1>
+      <h2 class="font-display text-2xl font-semibold">Controller</h2>
+      <p>Thorsten Rinne, Hermann-Hesse-Straße 16, 86830 Schwabmünchen, Germany, <a href="mailto:thorsten@rinne.info">thorsten@rinne.info</a></p>
+      <h2 class="font-display text-2xl font-semibold">Hosting</h2>
+      <p>
+        This website is hosted on GitHub Pages by GitHub, Inc. When you open it, GitHub processes server log data including your IP address to deliver the pages
+        and keep the service secure. The legal basis is Art. 6(1)(f) GDPR (legitimate interest in a reliable and secure website). Details:
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.
+      </p>
+      <h2 class="font-display text-2xl font-semibold">What this website does not do</h2>
+      <p>It sets no cookies, uses no analytics or tracking and loads no content from other servers. Fonts and images come from this website.</p>
+      <h2 class="font-display text-2xl font-semibold">Colour scheme</h2>
+      <p>If you choose light or dark, the choice is stored in your browser's local storage. It never leaves your device.</p>
+      <h2 class="font-display text-2xl font-semibold">The app itself</h2>
+      <p>LWZ Cockpit runs in your own home network. It sends nothing to the author of this website.</p>
+      <h2 class="font-display text-2xl font-semibold">Your rights</h2>
+      <p>
+        You have the right to access, rectification, erasure, restriction of processing and objection, and the right to lodge a complaint with a supervisory
+        authority, for example the Bavarian Data Protection Authority (<a href="https://www.lda.bayern.de">Bayerisches Landesamt für Datenschutzaufsicht</a>).
+      </p>
+    </main>
+
+    <footer class="mx-auto max-w-6xl px-4 pb-10 text-sm text-muted sm:px-6">
+      <p class="m-0 border-t border-line pt-4">
+        Not affiliated with Stiebel Eltron. © 2026 Thorsten Rinne |
+        <a href="https://github.com/thorsten/lwz-cockpit/blob/main/LICENSE">MIT License</a> | <a href="https://github.com/thorsten/lwz-cockpit">GitHub</a> |
+        <a href="./imprint.html">Impressum</a> | <a href="./privacy.html">Privacy</a>
+      </p>
+    </footer>
+  </body>
+</html>

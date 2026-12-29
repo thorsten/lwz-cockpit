@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow-semi-condensed/latin-600.css';
+@import '../shared/colors.css';
+
+/* Homepage: dieselben Farben und dasselbe Millimeterpapier wie die App */
+body {
+  margin: 0;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--return);
+  outline-offset: 2px;
+}
+
+/* In einem Layer, damit Tailwind-Klassen wie text-paper gewinnen. Preflight setzt Abstände und Aufzählungen zurück:
+   Fließtext und Listen im Inhalt bekommen sie hier wieder. */
+@layer base {
+  a {
+    color: inherit;
+  }
+
+  main :where(p, ul, ol, pre) {
+    margin-block: 0.75rem;
+  }
+
+  main :where(ul) {
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
+
+  main :where(ol) {
+    list-style: decimal;
+    padding-left: 1.5rem;
+  }
+
+  main :where(li) {
+    margin-block: 0.25rem;
+  }
+
+  /* Links im Fließtext erkennbar machen; Schaltflächen-Links setzen no-underline */
+  :where(main p, main li, footer) a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+/* Screenshots: hell oder dunkel, passend zum Farbschema der Seite – auch wenn es der Umschalter setzt.
+   Ausgeblendete Bilder mit loading="lazy" lädt der Browser nicht. */
+.shot-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .shot-light {
+    display: none;
+  }
+  :root:not([data-theme='light']) .shot-dark {
+    display: block;
+  }
+}
+
+:root[data-theme='dark'] .shot-light {
+  display: none;
+}
+
+:root[data-theme='dark'] .shot-dark {
+  display: block;
+}
+
+.shot {
+  border: 1.5px solid var(--ink);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.shot img {
+  width: 100%;
+  height: auto;
+}

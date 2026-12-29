@@ -6,7 +6,7 @@ NODE := node --disable-warning=ExperimentalWarning
 # Läufe je Seite im Lighthouse-Budget; die CI nimmt 3
 LH_RUNS ?= 1
 
-.PHONY: help install hooks dev mock mock-foehn up down lint format fix typecheck precommit test coverage build e2e lighthouse commitlint check release
+.PHONY: help install hooks dev mock mock-foehn up down lint format fix typecheck precommit test coverage build site site-dev e2e lighthouse commitlint check release
 
 help: ## Diese Übersicht
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-12s %s\n", $$1, $$2}'
@@ -63,8 +63,16 @@ coverage: node_modules ## Vitest mit Coverage ≥ 90 %, Dienst und Oberfläche g
 build: node_modules ## Oberfläche nach dist/ bauen
 	npx vite build
 
-e2e: node_modules ## Playwright (Desktop, Mobil, axe) gegen den echten Dienst vor dem nachgebauten ISG
+site: node_modules ## Homepage nach site-dist/ bauen, mit frischen Screenshots aus dem nachgebauten ISG
 	npx vite build --outDir ../e2e/.build --emptyOutDir
+	$(NODE) scripts/screenshots.ts
+	npx vite build --config vite.site.config.ts
+
+site-dev: node_modules ## Homepage im Vite-Dev-Server auf :5174 (Screenshots vorher einmal mit make site)
+	npx vite --config vite.site.config.ts
+
+e2e: node_modules ## Playwright (Desktop, Mobil, axe, Homepage) gegen den echten Dienst vor dem nachgebauten ISG
+	$(MAKE) site
 	npx playwright test
 
 lighthouse: node_modules ## Lighthouse-Budget, LH_RUNS=3 wie in der CI
