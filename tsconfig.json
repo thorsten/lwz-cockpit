@@ -19,5 +19,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["server", "shared", "e2e", "playwright.config.ts", "vite.config.ts", "vitest.server.config.ts"]
+  "include": ["server", "shared", "e2e", "scripts", "playwright.config.ts", "vite.config.ts", "vitest.server.config.ts"]
 }

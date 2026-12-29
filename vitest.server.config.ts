@@ -4,10 +4,11 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['server/**/*.test.ts'],
+    include: ['server/**/*.test.ts', 'scripts/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      include: ['server/**/*.ts'],
+      include: ['server/**/*.ts', 'scripts/site-html.ts'],
+      // scripts/: nur die Hilfen für den Build der Homepage zählen, screenshots.ts steuert nur Playwright (docs/DECISIONS.md)
       // main.ts liest nur die Umgebung und startet; server/testing sind das nachgebaute ISG und das nachgebaute Föhn
       exclude: ['server/main.ts', 'server/testing/**', 'server/**/*.test.ts'],
       reportsDirectory: 'coverage/server',
