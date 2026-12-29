@@ -108,8 +108,21 @@ Neueste oben. Offene Punkte für den Betreiber stehen am Anfang.
 - **Checks laufen mit dem Node des Rechners**, nicht in einem Container wie in der Vorlage (`LOCAL=1` entfällt): Es gibt
   keine Datenbank und kein PHP, die einen Container nötig machten.
 - **90 % Abdeckung, getrennt für Dienst und Oberfläche**, je ein Vitest-Lauf mit eigenem Gate (Zeilen, Anweisungen,
-  Funktionen, Zweige). Ausgenommen: `server/main.ts`, `web/src/main.tsx` (Einstiege, mit Playwright geprüft) und
-  `server/testing/` (das nachgebaute ISG).
+  Funktionen, Zweige). Ausgenommen: `server/main.ts`, `web/src/main.tsx`, `site/theme.ts` (Einstiege, mit Playwright
+  geprüft), `scripts/screenshots.ts` (steuert nur Playwright) und `server/testing/` (das nachgebaute ISG).
+- **Homepage auf GitHub Pages, bei jedem Release.** `site/` ist eine eigene, statische Vite-Seite ohne React, englisch
+  wie die README; `pages.yml` baut und veröffentlicht sie bei Tags `v*.*.*` und von Hand. So zeigt sie den Stand eines
+  Releases, nicht unveröffentlichte Änderungen. Entwurf: `docs/superpowers/specs/2026-12-29-homepage-design.md`.
+- **Screenshots aus dem Nachbau, bei jedem Build neu.** `scripts/screenshots.ts` nimmt die App vor dem nachgebauten ISG
+  auf; die Bilder sind als Beispieldaten gekennzeichnet und kommen nicht ins Repository. JPEG (Qualität 70) statt WebP,
+  weil Playwright kein WebP schreibt und das Projekt keine Bildbibliothek hat. Die Desktop-Bilder gibt es zusätzlich
+  mit 720 px Breite fürs Telefon (`srcset`), sonst reißt die Homepage auf dem Telefon das Lighthouse-Budget (LCP).
+- **Hero als `<picture>`, Kacheln mit zwei Bildern.** Das große erste Bild wählt der Browser über
+  `prefers-color-scheme` selbst und lädt nur eins; den Umschalter bildet `site/theme.ts` über das `media`-Attribut ab.
+  Die Kacheln liegen unterhalb und laden lazy; das ausgeblendete Schema lädt der Browser dort gar nicht.
+- **Farben und Farbschema einmal.** `shared/colors.css` und `web/src/theme-core.ts` nutzen App und Homepage gemeinsam.
+- **Impressum und Datenschutz** stehen auf der Homepage (`site/imprint.html`, `site/privacy.html`). Name, Anschrift und
+  E-Mail des Betreibers stehen damit öffentlich im Repository; das ist gewollt.
 - **E2E gegen den echten Dienst.** Playwright und Lighthouse starten `e2e/server.ts`: der echte Dienst mit gebauter
   Oberfläche vor dem nachgebauten ISG. Ein Steuerkanal schaltet den Nachbau um (Ausgangszustand, nicht erreichbar,
   Fehlerliste). Die Tests laufen nacheinander, weil sie sich ein ISG teilen.

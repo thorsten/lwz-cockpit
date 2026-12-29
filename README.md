@@ -7,6 +7,8 @@ charts over up to 30 days, setpoints and operating mode, weekly programs as a we
 Not affiliated with Stiebel Eltron. The app has no login and belongs in the home network only. The interface is in
 German.
 
+Homepage with screenshots: https://thorsten.github.io/lwz-cockpit/
+
 - Service: Node 26, TypeScript, no runtime dependencies, history in SQLite (`server/`)
 - Interface: React 19, TypeScript, Tailwind CSS 4, Vite (`web/`), light and dark
 - API contract for both sides: `shared/types.ts`
@@ -53,6 +55,7 @@ ISG_URL=http://localhost:8099 make dev   # service :8080 and Vite :5173
 make mock-foehn     # mock Föhn on :8580
 SOURCE=foehn FOEHN_URL=http://localhost:8580 make dev
 make up             # container as on the NAS, http://localhost:8180
+make site           # homepage with fresh screenshots to site-dist/, make site-dev to look at it
 ```
 
 Check like the CI does: `make check` (oxlint, oxfmt, `tsc`, Vitest with coverage ≥ 90 % for service and interface, Vite

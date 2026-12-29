@@ -19,6 +19,8 @@ Entscheidungen, Abweichungen und offene Punkte für den Betreiber stehen mit Beg
   (Antworten, gzip, gebaute Oberfläche ausliefern), `server/app.ts` ist die Abfrage und die JSON-API unter `/api`,
   `server/main.ts` startet.
 - Oberfläche: React 19, TypeScript (strict), Tailwind CSS 4, Vite in `web/`, Build nach `dist/`.
+- Homepage: `site/` (statisch, Tailwind, ohne React), Build mit `vite.site.config.ts` nach `site-dist/`, Screenshots
+  aus dem nachgebauten ISG (`scripts/screenshots.ts`). `make site`, veröffentlicht von `pages.yml` bei Release-Tags.
 - `shared/types.ts` ist der API-Vertrag, `shared/keys.ts` nennt die Schlüssel der Messwerte, die gezielt angesprochen
   werden. Dienst und Oberfläche importieren beide; Schlüssel stehen nirgends sonst als Zeichenkette im Code (Tests ausgenommen).
 - Lokal: `make help` zeigt alle Befehle. `make dev` (Dienst :8080, Vite :5173), `make mock` (nachgebautes ISG :8099),
