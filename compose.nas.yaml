@@ -1,29 +1,29 @@
-# UGREEN NAS (UGOS Pro): Docker-App > Projekt > Erstellen, diesen Inhalt als Compose-Konfiguration einfügen.
-# Das Image baut GitHub Actions (.github/workflows/docker.yml), auf dem NAS wird nichts gebaut.
-# Aktualisieren: im Projekt "Image aktualisieren" bzw. docker compose pull && docker compose up -d
+# UGREEN NAS (UGOS Pro): Docker app > Project > Create, paste this content as the Compose configuration.
+# GitHub Actions builds the image (.github/workflows/docker.yml), nothing is built on the NAS.
+# Updating: update the image in the project, or docker compose pull && docker compose up -d
 services:
   lwz-cockpit:
     image: ghcr.io/thorsten/lwz-cockpit:latest
     container_name: lwz-cockpit
     restart: unless-stopped
     ports:
-      # Links der Port auf dem NAS. 8080 belegt oft schon ein anderer Dienst (z. B. der UniFi-Controller).
+      # Left: the port on the NAS. Another service often uses 8080 already (e.g. the UniFi controller).
       - '8180:8080'
     environment:
-      ISG_URL: 'http://192.168.2.147' # Adresse des ISG im Heimnetz
-      # Ohne ISG, mit Föhn (https://github.com/thorsten/foehn), dann nur lesend:
+      ISG_URL: 'http://192.168.2.147' # address of the ISG in the home network
+      # Without an ISG, with Föhn (https://github.com/thorsten/foehn), read-only then:
       # SOURCE: 'foehn'
       # FOEHN_URL: 'http://raspi:8580'
-      POLL_SECONDS: '60' # Abfrageintervall (mindestens 20)
-      RAW_DAYS: '30' # danach werden Messwerte auf 15-Minuten-Mittel verdichtet
-      READ_ONLY: 'false' # "true" = nur anzeigen, nichts schreiben
-      # Die App antwortet unter IP-Adressen, Namen ohne Punkt (nas) und *.local. Für andere Namen, z. B. hinter einem
-      # Reverse Proxy: ALLOWED_HOSTS: 'heizung.example.org' (mehrere mit Komma)
+      POLL_SECONDS: '60' # polling interval (at least 20)
+      RAW_DAYS: '30' # after that, readings are condensed to 15-minute averages
+      READ_ONLY: 'false' # "true" = display only, write nothing
+      # The app answers under IP addresses, names without a dot (nas) and *.local. For other names, e.g. behind a
+      # reverse proxy: ALLOWED_HOSTS: 'heizung.example.org' (several separated by commas)
       TZ: 'Europe/Berlin'
     volumes:
-      # Benanntes Volume statt Ordnerfreigabe: Der Container läuft als Benutzer "node" (UID 1000) und dürfte in einen
-      # vom NAS angelegten Ordner nicht schreiben. Wer die Datenbank in einer Freigabe will, legt den Ordner an,
-      # übergibt ihn mit "chown 1000:1000" und trägt hier z. B. /volume1/docker/lwz-cockpit/data:/data ein.
+      # Named volume instead of a shared folder: the container runs as user "node" (UID 1000) and could not write to
+      # a folder created by the NAS. To keep the database in a shared folder, create the folder, hand it over with
+      # "chown 1000:1000" and enter e.g. /volume1/docker/lwz-cockpit/data:/data here.
       - lwz-data:/data
 
 volumes:

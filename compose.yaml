@@ -1,21 +1,21 @@
-# Lokal: Image aus dem Arbeitsverzeichnis bauen und starten (make up). Fürs NAS siehe compose.nas.yaml.
+# Local: build the image from the working directory and start it (make up). For the NAS see compose.nas.yaml.
 services:
   lwz-cockpit:
     build: .
     container_name: lwz-cockpit
     restart: unless-stopped
     ports:
-      # Links der Port auf dem Rechner; 8080 belegen schon andere Projekte
+      # Left: the port on this machine; other projects already use 8080
       - '8180:8080'
     environment:
-      ISG_URL: 'http://192.168.2.147' # Adresse des ISG im Heimnetz
-      # Ohne ISG, mit Föhn (https://github.com/thorsten/foehn), dann nur lesend:
+      ISG_URL: 'http://192.168.2.147' # address of the ISG in the home network
+      # Without an ISG, with Föhn (https://github.com/thorsten/foehn), read-only then:
       # SOURCE: 'foehn'
       # FOEHN_URL: 'http://raspi:8580'
-      POLL_SECONDS: '60' # Abfrageintervall (mindestens 20)
-      RAW_DAYS: '30' # danach werden Messwerte auf 15-Minuten-Mittel verdichtet
-      READ_ONLY: 'false' # "true" = nur anzeigen, nichts schreiben
-      # ALLOWED_HOSTS: 'heizung.example.org' # weitere Namen, unter denen die App antworten darf
+      POLL_SECONDS: '60' # polling interval (at least 20)
+      RAW_DAYS: '30' # after that, readings are condensed to 15-minute averages
+      READ_ONLY: 'false' # "true" = display only, write nothing
+      # ALLOWED_HOSTS: 'heizung.example.org' # further names the app may answer under
       TZ: 'Europe/Berlin'
     volumes:
       - lwz-data:/data
