@@ -1,4 +1,4 @@
-import type { StateResponse } from '../../shared/types.ts';
+import { SOURCE_LABELS, type StateResponse } from '../../shared/types.ts';
 import { ToastProvider } from './components/Toast.tsx';
 import { Notice } from './components/ui.tsx';
 import { ageText } from './format.ts';
@@ -67,7 +67,10 @@ export function App() {
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-5 pb-4 sm:px-6">
         <Link to="/" current={false} className="leading-tight no-underline">
           <span className="block font-display text-2xl font-semibold">LWZ Cockpit</span>
-          <span className="block text-sm text-muted">{ageText(state?.ts ? state.age : null)}</span>
+          <span className="block text-sm text-muted">
+            {state && <span>{SOURCE_LABELS[state.source]} · </span>}
+            <span>{ageText(state?.ts ? state.age : null)}</span>
+          </span>
         </Link>
         <div className="flex items-center gap-3">
           <nav

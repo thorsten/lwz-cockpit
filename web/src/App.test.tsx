@@ -17,6 +17,7 @@ it('shows every page behind the navigation and marks the current one', async () 
   render(<App />);
   expect(await screen.findByRole('heading', { level: 1, name: 'Übersicht' })).toBeInTheDocument();
   expect(screen.getByText('aktuell')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /LWZ Cockpit/ })).toHaveTextContent('ISG · aktuell');
   expect(screen.queryByRole('alert')).toBeNull();
   const nav = screen.getByRole('navigation', { name: 'Bereiche' });
   const pages: [link: string, heading: string][] = [
@@ -69,6 +70,7 @@ it('explains unknown pages and warns about problems', async () => {
   expect(screen.getByText(/Diese Seite gibt es nicht/)).toBeInTheDocument();
   expect(await screen.findByRole('alert')).toHaveTextContent('ISG nicht erreichbar: fetch failed (EHOSTUNREACH)');
   expect(screen.getByText('warte auf Daten …')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /LWZ Cockpit/ })).toHaveTextContent('ISG · warte auf Daten …');
   await userEvent.click(screen.getByRole('link', { name: 'Zur Übersicht' }));
   expect(screen.getByText(/Warte auf die ersten Werte/)).toBeInTheDocument();
 });
@@ -82,4 +84,11 @@ it('lists what is wrong', () => {
     'Die Fehlerliste der Wärmepumpe hat einen Eintrag, siehe „Werte“.',
   ]);
   expect(problems({ ...state, system: null, errors: [['1'], ['2']] }, null)).toEqual(['Die Fehlerliste der Wärmepumpe hat 2 Einträge, siehe „Werte“.']);
+});
+
+it('names the source in the header', async () => {
+  mockApi({ ...routes, 'GET /api/state': { ...state, source: 'foehn' } });
+  render(<App />);
+  expect(await screen.findByText('Föhn ·')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /LWZ Cockpit/ })).toHaveTextContent('Föhn · aktuell');
 });
