@@ -13,6 +13,16 @@
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
       } catch {}
     </script>
+    <!-- Schriften vorab laden: Sonst brechen Absätze nach dem Laden neu um (Layout-Shift) -->
+    <link rel="preload" href="../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./site.css" />
     <script type="module" src="./theme.ts"></script>
   </head>
@@ -23,7 +33,9 @@
         <span class="font-display text-xl font-semibold">LWZ Cockpit</span>
       </a>
       <nav aria-label="Settings" class="flex items-center">
-        <button id="theme" type="button" hidden class="ml-1 min-h-10 cursor-pointer rounded-lg border border-ink/40 bg-panel px-3 font-semibold">System</button>
+        <button id="theme" type="button" class="invisible ml-1 min-h-10 cursor-pointer rounded-lg border border-ink/40 bg-panel px-3 font-semibold">
+          System
+        </button>
       </nav>
     </header>
 

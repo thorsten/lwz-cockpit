@@ -16,6 +16,16 @@
         if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
       } catch {}
     </script>
+    <!-- Schriften vorab laden: Sonst brechen Absätze nach dem Laden neu um (Layout-Shift) -->
+    <link rel="preload" href="../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link
+      rel="preload"
+      href="../node_modules/@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./site.css" />
     <script type="module" src="./theme.ts"></script>
   </head>
@@ -29,7 +39,9 @@
         <a href="#features" class="rounded-lg px-2.5 py-2 no-underline hover:bg-panel">Features</a>
         <a href="#help-wanted" class="rounded-lg px-2.5 py-2 no-underline hover:bg-panel">Help wanted</a>
         <a href="#get-started" class="rounded-lg px-2.5 py-2 no-underline hover:bg-panel">Get started</a>
-        <button id="theme" type="button" hidden class="ml-1 min-h-10 cursor-pointer rounded-lg border border-ink/40 bg-panel px-3 font-semibold">System</button>
+        <button id="theme" type="button" class="invisible ml-1 min-h-10 cursor-pointer rounded-lg border border-ink/40 bg-panel px-3 font-semibold">
+          System
+        </button>
       </nav>
     </header>
 
@@ -54,6 +66,8 @@
               src="/shots/overview-light.jpg"
               width="1280"
               height="800"
+              loading="lazy"
+              fetchpriority="high"
               alt="Overview page in light mode: air, heat pump, heating and hot water with live values"
             />
             <img
@@ -61,6 +75,8 @@
               src="/shots/overview-dark.jpg"
               width="1280"
               height="800"
+              loading="lazy"
+              fetchpriority="high"
               alt="Overview page in dark mode: air, heat pump, heating and hot water with live values"
             />
           </div>

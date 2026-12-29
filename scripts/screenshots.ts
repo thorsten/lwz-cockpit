@@ -48,7 +48,7 @@ async function shoot(browser: Browser, shot: Shot, file: string, options: Parame
   await page.getByRole('heading', { name: shot.ready }).first().waitFor();
   // Ohne Daten wäre das Bild leer: lieber laut scheitern als ein leeres Bild veröffentlichen
   if (await page.getByText('warte auf Daten …').count()) throw new Error(`${shot.path}: keine Daten vom Testserver`);
-  await page.screenshot({ path: join(out, `${file}.jpg`), type: 'jpeg', quality: 80, animations: 'disabled' });
+  await page.screenshot({ path: join(out, `${file}.jpg`), type: 'jpeg', quality: 70, animations: 'disabled' });
   console.log(`site/public/shots/${file}.jpg`);
   await context.close();
 }
@@ -60,7 +60,8 @@ const executablePath = process.env.CHROME_PATH;
 const browser = await chromium.launch({ args: ['--disable-dev-shm-usage'], ...(executablePath ? { executablePath } : {}) });
 try {
   for (const colorScheme of ['light', 'dark'] as const) {
-    for (const shot of DESKTOP) await shoot(browser, shot, `${shot.name}-${colorScheme}`, { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme });
+    for (const shot of DESKTOP)
+      await shoot(browser, shot, `${shot.name}-${colorScheme}`, { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, colorScheme });
     await shoot(browser, OVERVIEW, `overview-mobile-${colorScheme}`, { ...devices['Pixel 7'], deviceScaleFactor: 2, colorScheme });
   }
 } finally {

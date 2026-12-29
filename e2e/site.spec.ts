@@ -53,6 +53,18 @@ test('every screenshot loads and has a description', async ({ page }) => {
   }
 });
 
+test('loads only the screenshots of the current colour scheme', async ({ page }) => {
+  const shots: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/shots/')) shots.push(req.url().split('/shots/')[1] ?? '');
+  });
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await scrollThrough(page);
+  expect(shots.filter((s) => s.includes('-dark'))).toEqual([]);
+  expect(shots).toContain('overview-light.jpg');
+});
+
 test('loads nothing from other hosts', async ({ page, baseURL }) => {
   const foreign: string[] = [];
   page.on('request', (req) => {
@@ -108,6 +120,18 @@ test('works without JavaScript', async ({ browser, baseURL }) => {
   await expect(page.getByRole('button', { name: /^Colour scheme/ })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'compose.nas.yaml' })).toBeVisible();
   await context.close();
+});
+
+test('the theme switch takes its place before JavaScript runs, so nothing jumps', async ({ browser, baseURL }) => {
+  const heights: number[] = [];
+  for (const javaScriptEnabled of [false, true]) {
+    const context = await browser.newContext({ javaScriptEnabled, viewport: { width: 412, height: 839 }, ...(baseURL ? { baseURL } : {}) });
+    const page = await context.newPage();
+    await page.goto('/');
+    heights.push(await page.locator('body > header').evaluate((el) => el.getBoundingClientRect().height));
+    await context.close();
+  }
+  expect(heights[1]).toBe(heights[0]);
 });
 
 test('fits a phone screen without sideways scrolling', async ({ page }) => {

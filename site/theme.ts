@@ -1,4 +1,5 @@
-// Umschalter für das Farbschema der Homepage. Ohne JavaScript bleibt er versteckt, die Seite folgt dann dem System.
+// Umschalter für das Farbschema der Homepage. Ohne JavaScript bleibt er unsichtbar (hält aber seinen Platz, damit
+// nichts springt), die Seite folgt dann dem System.
 import { applyTheme, nextTheme, storedTheme, type Theme } from '../web/src/theme-core.ts';
 
 const LABELS: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' };
@@ -12,7 +13,7 @@ if (button) {
     button.title = `Switch to ${LABELS[nextTheme(theme)]}`;
   };
   show();
-  button.hidden = false;
+  button.classList.remove('invisible');
   button.addEventListener('click', () => {
     theme = nextTheme(theme);
     applyTheme(theme);
